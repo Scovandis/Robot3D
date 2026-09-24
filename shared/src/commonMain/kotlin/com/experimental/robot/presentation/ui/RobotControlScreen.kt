@@ -21,9 +21,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,16 +47,18 @@ import com.experimental.robot.presentation.viewmodel.RobotUiState
  * - Kolom Kiri: Kamera Preview Card, Telemetry Card, Tips Card
  * - Kolom Tengah: Panggung 3D Robot XR-07 dengan Platform Hologram & Action/Status Deck
  * - Kolom Kanan: Peta Gestur 6 Kartu, Gesture Info Card, Mode & View Switcher
- * - Bottom Dock: Navigation Bar (Home, Calibration, Record, Replay, Settings, Robot Status)
+ *
+ * Bottom navigation dock kini dipasang di [com.experimental.navigation.AppNavigation],
+ * bukan di sini, supaya tetap tampil konsisten lintas route (Home, Settings, dst).
  */
 @Preview(device = "spec:width=1280dp,height=800dp,dpi=240")
 @Composable
 fun RobotControlScreen(
     modifier: Modifier = Modifier,
     viewModel: RobotControlViewModel = viewModel { RobotGraph.createRobotControlViewModel() },
+    onNavigateToSettings: () -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    var currentTab by remember { mutableStateOf("Home") }
 
     BoxWithConstraints(
         modifier = modifier
@@ -71,10 +70,10 @@ fun RobotControlScreen(
 
         Column(modifier = Modifier.fillMaxSize()) {
             // 1. Top Dashboard Header Bar
-            // TODO(AUDIT_INCOMPLETE.md #6): ikon Settings & Menu belum ada aksi nyata di baliknya.
+            // TODO(AUDIT_INCOMPLETE.md #6): ikon Menu masih belum ada aksi nyata di baliknya.
             TopDashboardBar(
                 state = state,
-                onSettingsClick = { /* Settings dialog/action */ },
+                onSettingsClick = onNavigateToSettings,
                 onMenuClick = { /* Drawer/Menu action */ },
             )
 
@@ -226,19 +225,6 @@ fun RobotControlScreen(
                     TipsCard(modifier = Modifier.fillMaxWidth())
                 }
             }
-
-            // 3. Bottom Navigation Dock
-            // TODO(AUDIT_INCOMPLETE.md #7): hanya tab "Calibration" yang memicu aksi nyata di
-            // sini — Home/Record/Replay/Settings cuma mengganti label currentTab.
-            BottomNavigationDock(
-                currentTab = currentTab,
-                onTabSelect = { tab ->
-                    currentTab = tab
-                    if (tab == "Calibration") {
-                        viewModel.startCalibration()
-                    }
-                },
-            )
         }
 
         // 4. Alert Banner saat Kunci Darurat / Safety Lock Aktif

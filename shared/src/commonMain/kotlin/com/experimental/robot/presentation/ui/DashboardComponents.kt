@@ -1215,6 +1215,47 @@ private fun ModeTogglePill(
 
 // ── BOTTOM NAVIGATION DOCK ───────────────────────────────────────────────────
 
+/** Satu tab di [BottomNavigationDock]: pill biru saat aktif, teks abu-abu polos saat tidak. */
+@Composable
+private fun DockTab(
+    label: String,
+    isActive: Boolean,
+    onClick: () -> Unit,
+    icon: @Composable (Color) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (isActive) {
+        Box(
+            modifier = modifier
+                .clip(RoundedCornerShape(20.dp))
+                .background(Color(0xFF1D4ED8))
+                .border(1.dp, Color(0xFF3B82F6), RoundedCornerShape(20.dp))
+                .clickable(onClick = onClick)
+                .padding(horizontal = 24.dp, vertical = 6.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                icon(Color.White)
+                Text(text = label, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+    } else {
+        Row(
+            modifier = modifier
+                .clickable(onClick = onClick)
+                .padding(horizontal = 8.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            icon(RobotColors.textSecondary)
+            Text(text = label, color = RobotColors.textSecondary, fontSize = 12.sp)
+        }
+    }
+}
+
 @Composable
 fun BottomNavigationDock(
     currentTab: String = "Home",
@@ -1236,40 +1277,24 @@ fun BottomNavigationDock(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            // Home (Active)
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(Color(0xFF1D4ED8))
-                    .border(1.dp, Color(0xFF3B82F6), RoundedCornerShape(20.dp))
-                    .clickable { onTabSelect("Home") }
-                    .padding(horizontal = 24.dp, vertical = 6.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    HomeNavIcon(modifier = Modifier.size(15.dp), color = Color.White)
-                    Text(text = "Home", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                }
-            }
+            // Home — route nyata (Route.RobotControl)
+            DockTab(
+                label = "Home",
+                isActive = currentTab == "Home",
+                onClick = { onTabSelect("Home") },
+                icon = { color -> HomeNavIcon(modifier = Modifier.size(15.dp), color = color) },
+            )
 
-            // Calibration
-            Row(
-                modifier = Modifier
-                    .clickable { onTabSelect("Calibration") }
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                CrosshairNavIcon(modifier = Modifier.size(15.dp), color = RobotColors.textSecondary)
-                Text(text = "Calibration", color = RobotColors.textSecondary, fontSize = 12.sp)
-            }
+            // Calibration — bukan route, memicu wizard kalibrasi langsung di ViewModel
+            DockTab(
+                label = "Calibration",
+                isActive = currentTab == "Calibration",
+                onClick = { onTabSelect("Calibration") },
+                icon = { color -> CrosshairNavIcon(modifier = Modifier.size(15.dp), color = color) },
+            )
 
-            // TODO(AUDIT_INCOMPLETE.md #7): tab Record/Replay/Settings di bawah cuma mengubah
-            // label currentTab di RobotControlScreen — tidak ada fitur rekam/replay/pengaturan
-            // di baliknya sama sekali (beda dengan tab "Calibration" di atas yang memang jalan).
+            // TODO(AUDIT_INCOMPLETE.md #7): Record/Replay masih tanpa fitur/backing logic
+            // sama sekali — dibiarkan tanpa state aktif sampai fitur aslinya dibangun.
 
             // Record
             Row(
@@ -1300,17 +1325,13 @@ fun BottomNavigationDock(
                 Text(text = "Replay", color = RobotColors.textSecondary, fontSize = 12.sp)
             }
 
-            // Settings
-            Row(
-                modifier = Modifier
-                    .clickable { onTabSelect("Settings") }
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                GearIcon(modifier = Modifier.size(15.dp), color = RobotColors.textSecondary)
-                Text(text = "Settings", color = RobotColors.textSecondary, fontSize = 12.sp)
-            }
+            // Settings — route nyata (Route.Settings)
+            DockTab(
+                label = "Settings",
+                isActive = currentTab == "Settings",
+                onClick = { onTabSelect("Settings") },
+                icon = { color -> GearIcon(modifier = Modifier.size(15.dp), color = color) },
+            )
         }
 
         // Status Robot Kanan

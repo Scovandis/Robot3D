@@ -6,11 +6,11 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import com.experimental.navigation.AppNavigation
 import com.experimental.robot.presentation.ui.RobotColors
-import com.experimental.robot.presentation.ui.RobotControlScreen
 
 /**
- * Titik masuk UI bersama: tema gelap + layar kontrol robot berbasis gestur tangan.
+ * Titik masuk UI bersama: tema gelap + Navigation 3 host berisi layar kontrol robot.
  */
 @Composable
 @Preview
@@ -22,6 +22,6 @@ fun App() {
             surface = RobotColors.surfaceSolid,
         ),
     ) {
-        RobotControlScreen(modifier = Modifier.fillMaxSize())
+        AppNavigation(modifier = Modifier.fillMaxSize())
     }
 }
