@@ -8,7 +8,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
-import androidx.savedstate.serialization.SavedStateConfiguration
 import com.experimental.robot.di.RobotGraph
 import com.experimental.robot.presentation.ui.BottomNavigationDock
 import com.experimental.robot.presentation.ui.RobotControlScreen
@@ -25,7 +24,7 @@ import com.experimental.robot.presentation.ui.SettingsScreen
 @Composable
 fun AppNavigation(modifier: Modifier = Modifier) {
     val viewModel = viewModel { RobotGraph.createRobotControlViewModel() }
-    val backStack = rememberNavBackStack(SavedStateConfiguration.DEFAULT, RobotControl)
+    val backStack = rememberNavBackStack(RouteSavedStateConfiguration, RobotControl)
 
     val currentTab = when (backStack.lastOrNull()) {
         Settings -> "Settings"
