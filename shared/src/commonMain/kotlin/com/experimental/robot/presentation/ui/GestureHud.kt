@@ -31,6 +31,9 @@ import com.experimental.robot.data.TrackerStatus
 import com.experimental.robot.domain.model.RobotAction
 import com.experimental.robot.presentation.viewmodel.RobotRenderMode
 import com.experimental.robot.presentation.viewmodel.RobotUiState
+import org.jetbrains.compose.resources.stringResource
+import theexcerimantal.shared.generated.resources.Res
+import theexcerimantal.shared.generated.resources.confidence_tier_locked
 
 @Composable
 fun ActionBadge(state: RobotUiState, modifier: Modifier = Modifier) {
@@ -51,7 +54,7 @@ fun ActionBadge(state: RobotUiState, modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(
-            text = if (state.halt.blocksMovement) state.halt.name else "AKSI: ${state.stableAction.label}",
+            text = if (state.halt.blocksMovement) state.halt.name else "AKSI: ${stringResource(state.stableAction.labelRes())}",
             color = animatedAccent,
             fontSize = 20.sp,
             fontWeight = FontWeight.Bold,
@@ -59,7 +62,7 @@ fun ActionBadge(state: RobotUiState, modifier: Modifier = Modifier) {
 
         if (state.halt.blocksMovement) {
             Text(
-                text = state.stopReason.label,
+                text = stringResource(state.stopReason.labelRes()),
                 color = RobotColors.textSecondary,
                 fontSize = 11.sp,
             )
@@ -79,7 +82,7 @@ fun ActionBadge(state: RobotUiState, modifier: Modifier = Modifier) {
                 fontFamily = FontFamily.Monospace,
             )
             Text(
-                text = if (state.locked) "LOCKED" else state.confidenceTier.label,
+                text = if (state.locked) stringResource(Res.string.confidence_tier_locked) else stringResource(state.confidenceTier.labelRes()),
                 color = if (state.locked) RobotColors.fingerOn else RobotColors.textSecondary,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
@@ -89,7 +92,7 @@ fun ActionBadge(state: RobotUiState, modifier: Modifier = Modifier) {
 
         if (!state.locked && state.confidenceTier.isActionable) {
             Text(
-                text = "Mengonfirmasi ${state.rawAction.label}... ${state.stabilityMs} ms",
+                text = "Mengonfirmasi ${stringResource(state.rawAction.labelRes())}... ${state.stabilityMs} ms",
                 color = RobotColors.textPrimary,
                 fontSize = 11.sp,
             )
@@ -181,11 +184,11 @@ fun TelemetryPanel(state: RobotUiState, modifier: Modifier = Modifier) {
         }
         TelemetryRow("Tangan", if (state.handDetected) "TERDETEKSI (${state.handedness.name})" else "TIDAK ADA")
         TelemetryRow("Jari terbuka", state.fingers.extendedCount.toString())
-        TelemetryRow("Gestur mentah", state.rawAction.label)
-        TelemetryRow("Keyakinan", "${(state.confidence * 100).toInt()}% ${state.confidenceTier.label}")
+        TelemetryRow("Gestur mentah", stringResource(state.rawAction.labelRes()))
+        TelemetryRow("Keyakinan", "${(state.confidence * 100).toInt()}% ${stringResource(state.confidenceTier.labelRes())}")
         TelemetryRow("Stabilitas", "${state.stabilityMs} ms")
         TelemetryRow("Fase", state.phase.label)
-        TelemetryRow("Halt", "${state.halt.name} / ${state.stopReason.label}")
+        TelemetryRow("Halt", "${state.halt.name} / ${stringResource(state.stopReason.labelRes())}")
         if (state.handLostMs > 0L) {
             TelemetryRow("Tangan hilang", "${state.handLostMs} ms")
         }
@@ -273,7 +276,7 @@ fun GestureLegend(activeAction: RobotAction, modifier: Modifier = Modifier) {
                 )
                 Column(modifier = Modifier.padding(start = 8.dp)) {
                     Text(
-                        text = action.label,
+                        text = stringResource(action.labelRes()),
                         color = if (active) RobotColors.textPrimary else RobotColors.textSecondary,
                         fontSize = 11.sp,
                         fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,

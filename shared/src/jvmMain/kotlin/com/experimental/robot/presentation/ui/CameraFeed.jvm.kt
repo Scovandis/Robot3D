@@ -14,6 +14,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.experimental.robot.data.HandLandmarkStream
 import com.experimental.robot.data.TrackerStatus
+import org.jetbrains.compose.resources.getString
+import org.jetbrains.compose.resources.stringResource
+import theexcerimantal.shared.generated.resources.Res
+import theexcerimantal.shared.generated.resources.camera_gesture_unsupported
+import theexcerimantal.shared.generated.resources.camera_unavailable
 
 @Composable
 actual fun CameraFeed(
@@ -22,7 +27,7 @@ actual fun CameraFeed(
 ) {
     LaunchedEffect(Unit) {
         stream.publishStatus(
-            TrackerStatus.Unsupported("Kontrol gestur hanya tersedia di Android. Gunakan kontrol manual.")
+            TrackerStatus.Unsupported(getString(Res.string.camera_gesture_unsupported))
         )
     }
     Box(
@@ -30,7 +35,7 @@ actual fun CameraFeed(
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = "Kamera tidak\ntersedia",
+            text = stringResource(Res.string.camera_unavailable),
             color = RobotColors.textSecondary,
             fontSize = 11.sp,
             textAlign = TextAlign.Center,

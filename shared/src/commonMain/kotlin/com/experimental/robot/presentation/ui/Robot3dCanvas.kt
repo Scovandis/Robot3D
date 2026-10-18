@@ -52,6 +52,10 @@ import io.github.erkko68.filament.compose.scene.rememberCameraState
 import io.github.erkko68.filament.compose.scene.rememberColorMaterialInstance
 import io.github.erkko68.filament.compose.scene.rememberEmissiveMaterialInstance
 import io.github.erkko68.filament.compose.scene.rememberSkyboxState
+import org.jetbrains.compose.resources.stringResource
+import theexcerimantal.shared.generated.resources.Res
+import theexcerimantal.shared.generated.resources.robot_3d_placeholder_subtitle
+import theexcerimantal.shared.generated.resources.robot_3d_placeholder_title
 import io.github.erkko68.filament.compose.scene.rememberTransparentColorMaterialInstance
 import io.github.erkko68.filament.compose.scene.toLinearColor
 import kotlin.math.max
@@ -345,7 +349,7 @@ fun Robot3dCanvas(
             ) {
                 Text(text = "🤖", fontSize = 13.sp)
                 Text(
-                    text = "ROBOT 3D",
+                    text = stringResource(Res.string.robot_3d_placeholder_title),
                     color = RobotColors.textPrimary,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
@@ -371,7 +375,7 @@ fun Robot3dCanvas(
                             .background(Color(0xFF10B981)),
                     )
                     Text(
-                        text = "Filament PBR",
+                        text = stringResource(Res.string.robot_3d_placeholder_subtitle),
                         color = Color(0xFF10B981),
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Medium,

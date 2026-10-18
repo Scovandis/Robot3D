@@ -39,13 +39,13 @@ data class CalibrationProfile(
     }
 }
 
-enum class CalibrationStep(val instruction: String) {
-    CENTER(instruction = "Letakkan tangan di tengah frame"),
-    UP(instruction = "Angkat tangan ke atas"),
-    DOWN(instruction = "Turunkan tangan ke bawah"),
-    LEFT(instruction = "Gerakkan tangan ke kiri"),
-    RIGHT(instruction = "Gerakkan tangan ke kanan"),
-    FIST(instruction = "Kepalkan tangan");
+enum class CalibrationStep {
+    CENTER,
+    UP,
+    DOWN,
+    LEFT,
+    RIGHT,
+    FIST;
 
     val next: CalibrationStep? get() = entries.getOrNull(ordinal + 1)
 }

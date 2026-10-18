@@ -9,14 +9,14 @@ data class ConfidenceConfig(
     val neutralPresence: Float = 0.90f,
 )
 
-enum class ConfidenceTier(val label: String) {
-    UNKNOWN(label = "UNKNOWN"),
+enum class ConfidenceTier {
+    UNKNOWN,
 
-    DETECTING(label = "DETECTING"),
+    DETECTING,
 
-    CANDIDATE(label = "CANDIDATE"),
+    CANDIDATE,
 
-    LOCKED(label = "LOCKED");
+    LOCKED;
 
     val isActionable: Boolean get() = this == CANDIDATE || this == LOCKED
 

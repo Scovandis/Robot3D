@@ -26,6 +26,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.experimental.robot.presentation.viewmodel.CalibrationUiState
 import com.experimental.robot.presentation.viewmodel.RobotUiState
+import org.jetbrains.compose.resources.stringResource
+import theexcerimantal.shared.generated.resources.Res
+import theexcerimantal.shared.generated.resources.calibration_cancel
+import theexcerimantal.shared.generated.resources.calibration_finish
+import theexcerimantal.shared.generated.resources.calibration_hold_position
+import theexcerimantal.shared.generated.resources.calibration_next
+import theexcerimantal.shared.generated.resources.calibration_sample_enough
+import theexcerimantal.shared.generated.resources.calibration_title_format
 
 @Composable
 fun EmergencyStopButton(
@@ -74,7 +82,7 @@ fun SafetyBanner(
             fontFamily = FontFamily.Monospace,
         )
         Text(
-            text = state.stopReason.label,
+            text = stringResource(state.stopReason.labelRes()),
             color = RobotColors.textPrimary,
             fontSize = 11.sp,
         )
@@ -120,14 +128,14 @@ fun CalibrationOverlay(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            text = "KALIBRASI ${calibration.step.ordinal + 1}/6",
+            text = stringResource(Res.string.calibration_title_format, calibration.step.ordinal + 1),
             color = RobotColors.accent,
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
             fontFamily = FontFamily.Monospace,
         )
         Text(
-            text = calibration.step.instruction,
+            text = stringResource(calibration.step.instructionRes()),
             color = RobotColors.textPrimary,
             fontSize = 15.sp,
             fontWeight = FontWeight.Bold,
@@ -149,9 +157,9 @@ fun CalibrationOverlay(
         }
         Text(
             text = if (calibration.stepComplete) {
-                "Sampel cukup - lanjut ke langkah berikutnya."
+                stringResource(Res.string.calibration_sample_enough)
             } else {
-                "Tahan posisi sampai sampel terkumpul."
+                stringResource(Res.string.calibration_hold_position)
             },
             color = RobotColors.textSecondary,
             fontSize = 10.sp,
@@ -159,11 +167,11 @@ fun CalibrationOverlay(
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             CalibrationButton(
-                label = if (calibration.step.next == null) "SELESAI" else "LANJUT",
+                label = if (calibration.step.next == null) stringResource(Res.string.calibration_finish) else stringResource(Res.string.calibration_next),
                 enabled = calibration.stepComplete,
                 onTap = onNext,
             )
-            CalibrationButton(label = "BATAL", enabled = true, onTap = onCancel)
+            CalibrationButton(label = stringResource(Res.string.calibration_cancel), enabled = true, onTap = onCancel)
         }
     }
 }

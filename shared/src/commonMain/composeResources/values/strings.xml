@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Bottom navigation dock -->
+    <string name="nav_home">Home</string>
+    <string name="nav_calibration">Calibration</string>
+    <string name="nav_record">Record</string>
+    <string name="nav_replay">Replay</string>
+    <string name="nav_settings">Settings</string>
+    <string name="nav_robot_label">Robot</string>
+    <string name="nav_not_connected">Not Connected</string>
+
+    <!-- Top dashboard bar -->
+    <string name="top_bar_title">Gesture Robot</string>
+    <string name="top_bar_subtitle">AI Gesture Control</string>
+    <string name="status_system_ready">System Ready</string>
+    <string name="status_connected">Connected</string>
+    <string name="status_waiting_hand">Waiting Hand</string>
+    <string name="status_simulation_mode">Simulation Mode</string>
+
+    <!-- Camera -->
+    <string name="camera_preview_title">Camera Preview</string>
+    <string name="camera_permission_denied">Camera permission\ndenied</string>
+    <string name="camera_preview_inspection">Camera preview</string>
+    <string name="camera_bind_failed_format">camera unavailable (%1$s)</string>
+    <string name="camera_unavailable">Camera not\navailable</string>
+    <string name="camera_gesture_unsupported">Gesture control is only available on Android. Use manual control.</string>
+
+    <!-- Telemetry card -->
+    <string name="telemetry_title">Telemetry</string>
+    <string name="telemetry_detail">Detail</string>
+    <string name="telemetry_camera_fps">Camera FPS</string>
+    <string name="telemetry_detection_fps">Detection FPS</string>
+    <string name="telemetry_render_fps">Render FPS</string>
+    <string name="telemetry_hand_position">Hand Position (X,Y)</string>
+    <string name="telemetry_rotation_y">Rotation (Y)</string>
+    <string name="telemetry_scale_y">Scale (Y)</string>
+    <string name="telemetry_position_z">Position Z</string>
+    <string name="telemetry_finger_count">Finger Count</string>
+    <string name="telemetry_source">Source</string>
+
+    <!-- Tips card -->
+    <string name="tips_text">Tip: Use enough lighting for more stable hand tracking.</string>
+
+    <!-- Center action deck -->
+    <string name="current_action_label">CURRENT ACTION</string>
+    <string name="status_label">STATUS</string>
+    <string name="command_active">Command Active</string>
+    <string name="standby_idle">Standby / Idle</string>
+    <string name="speed_label">Speed</string>
+    <string name="emergency_stop_title">EMERGENCY STOP</string>
+    <string name="emergency_stop_hint_locked">Touch RESET</string>
+    <string name="emergency_stop_hint_active">Press / Hold</string>
+
+    <!-- Gesture map -->
+    <string name="gesture_map_title">GESTURE MAP</string>
+    <string name="edit_label">Edit</string>
+
+    <!-- RobotAction labels -->
+    <string name="action_idle">IDLE</string>
+    <string name="action_forward">FORWARD</string>
+    <string name="action_backward">BACKWARD</string>
+    <string name="action_rotate_left">ROTATE LEFT</string>
+    <string name="action_rotate_right">ROTATE RIGHT</string>
+    <string name="action_crouch">CROUCH</string>
+
+    <!-- Gesture map subtitles -->
+    <string name="gesture_subtitle_idle">(Closed fist)</string>
+    <string name="gesture_subtitle_forward">(1 finger)</string>
+    <string name="gesture_subtitle_backward">(2 fingers)</string>
+    <string name="gesture_subtitle_rotate_left">(3 fingers)</string>
+    <string name="gesture_subtitle_rotate_right">(4 fingers)</string>
+    <string name="gesture_subtitle_crouch">(5 fingers)</string>
+
+    <!-- Gesture & hand info card -->
+    <string name="gesture_hand_info_title">Gesture &amp; Hand Info</string>
+    <string name="label_gesture">Gesture</string>
+    <string name="label_confidence">Confidence</string>
+    <string name="label_stability">Stability</string>
+    <string name="hand_detected">Hand Detected</string>
+    <string name="hand_not_detected">None</string>
+    <string name="label_fingers_open">Fingers Open</string>
+
+    <!-- Mode & view card -->
+    <string name="mode_view_title">Mode &amp; View</string>
+    <string name="simulation_label">Simulation</string>
+    <string name="real_robot_label">Real Robot</string>
+    <string name="view_2d_label">2D View</string>
+    <string name="view_3d_label">3D View</string>
+
+    <!-- Settings screen -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_not_implemented">Settings not implemented yet.\nThis page is already wired to the real navigation.</string>
+
+    <!-- Robot control screen -->
+    <string name="halt_active_format">%1$s ACTIVE</string>
+    <string name="reset_robot_button">RESET ROBOT</string>
+
+    <!-- Calibration steps -->
+    <string name="calibration_step_center">Place your hand in the center of the frame</string>
+    <string name="calibration_step_up">Raise your hand up</string>
+    <string name="calibration_step_down">Lower your hand down</string>
+    <string name="calibration_step_left">Move your hand to the left</string>
+    <string name="calibration_step_right">Move your hand to the right</string>
+    <string name="calibration_step_fist">Make a fist</string>
+
+    <!-- Calibration overlay -->
+    <string name="calibration_title_format">CALIBRATION %1$d/6</string>
+    <string name="calibration_sample_enough">Enough samples - continue to the next step.</string>
+    <string name="calibration_hold_position">Hold the position until samples are collected.</string>
+    <string name="calibration_next">NEXT</string>
+    <string name="calibration_finish">FINISH</string>
+    <string name="calibration_cancel">CANCEL</string>
+
+    <!-- Stop reasons -->
+    <string name="stop_reason_none">-</string>
+    <string name="stop_reason_no_hand">No hand detected</string>
+    <string name="stop_reason_hand_lost">Hand lost from frame</string>
+    <string name="stop_reason_low_confidence">Gesture confidence too low</string>
+    <string name="stop_reason_low_frame_rate">Detection rate too low</string>
+    <string name="stop_reason_obstacle">Obstacle ahead</string>
+    <string name="stop_reason_battery">Robot battery critical</string>
+    <string name="stop_reason_link_lost">Connection to robot lost</string>
+    <string name="stop_reason_command_timeout">Robot not responding</string>
+    <string name="stop_reason_emergency">Emergency stop</string>
+    <string name="stop_reason_internal_error">Internal error — press Reset</string>
+
+    <!-- Confidence tiers -->
+    <string name="confidence_tier_unknown">UNKNOWN</string>
+    <string name="confidence_tier_detecting">DETECTING</string>
+    <string name="confidence_tier_candidate">CANDIDATE</string>
+    <string name="confidence_tier_locked">LOCKED</string>
+
+    <!-- Robot3dCanvas inspection placeholder -->
+    <string name="robot_3d_placeholder_title">ROBOT 3D</string>
+    <string name="robot_3d_placeholder_subtitle">Filament PBR</string>
+</resources>

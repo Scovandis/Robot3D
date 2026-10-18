@@ -38,6 +38,10 @@ import com.experimental.robot.domain.model.HaltMode
 import com.experimental.robot.presentation.viewmodel.RobotControlViewModel
 import com.experimental.robot.presentation.viewmodel.RobotRenderMode
 import com.experimental.robot.presentation.viewmodel.RobotUiState
+import org.jetbrains.compose.resources.stringResource
+import theexcerimantal.shared.generated.resources.Res
+import theexcerimantal.shared.generated.resources.halt_active_format
+import theexcerimantal.shared.generated.resources.reset_robot_button
 
 @Preview(device = "spec:width=1280dp,height=800dp,dpi=240")
 @Composable
@@ -206,14 +210,14 @@ fun RobotControlScreen(
                 ) {
                     Column {
                         Text(
-                            text = "${state.halt.name} AKTIF",
+                            text = stringResource(Res.string.halt_active_format, state.halt.name),
                             color = Color.White,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             fontFamily = FontFamily.Monospace,
                         )
                         Text(
-                            text = state.stopReason.label,
+                            text = stringResource(state.stopReason.labelRes()),
                             color = Color(0xFFFCA5A5),
                             fontSize = 11.sp,
                         )
@@ -228,7 +232,7 @@ fun RobotControlScreen(
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
-                            text = "RESET ROBOT",
+                            text = stringResource(Res.string.reset_robot_button),
                             color = Color.White,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,

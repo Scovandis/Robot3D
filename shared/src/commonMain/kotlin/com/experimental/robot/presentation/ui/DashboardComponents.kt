@@ -53,13 +53,63 @@ import com.experimental.robot.presentation.viewmodel.RobotRenderMode
 import com.experimental.robot.presentation.viewmodel.RobotUiState
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 import theexcerimantal.shared.generated.resources.Res
+import theexcerimantal.shared.generated.resources.camera_preview_title
+import theexcerimantal.shared.generated.resources.confidence_tier_locked
+import theexcerimantal.shared.generated.resources.current_action_label
+import theexcerimantal.shared.generated.resources.command_active
+import theexcerimantal.shared.generated.resources.edit_label
+import theexcerimantal.shared.generated.resources.emergency_stop_hint_active
+import theexcerimantal.shared.generated.resources.emergency_stop_hint_locked
+import theexcerimantal.shared.generated.resources.emergency_stop_title
+import theexcerimantal.shared.generated.resources.gesture_hand_info_title
+import theexcerimantal.shared.generated.resources.gesture_map_title
+import theexcerimantal.shared.generated.resources.hand_detected
+import theexcerimantal.shared.generated.resources.hand_not_detected
 import theexcerimantal.shared.generated.resources.ic_gesture_backward
 import theexcerimantal.shared.generated.resources.ic_gesture_crouch
 import theexcerimantal.shared.generated.resources.ic_gesture_forward
 import theexcerimantal.shared.generated.resources.ic_gesture_idle
 import theexcerimantal.shared.generated.resources.ic_gesture_rotate_left
 import theexcerimantal.shared.generated.resources.ic_gesture_rotate_right
+import theexcerimantal.shared.generated.resources.label_confidence
+import theexcerimantal.shared.generated.resources.label_fingers_open
+import theexcerimantal.shared.generated.resources.label_gesture
+import theexcerimantal.shared.generated.resources.label_stability
+import theexcerimantal.shared.generated.resources.mode_view_title
+import theexcerimantal.shared.generated.resources.nav_home
+import theexcerimantal.shared.generated.resources.nav_calibration
+import theexcerimantal.shared.generated.resources.nav_not_connected
+import theexcerimantal.shared.generated.resources.nav_record
+import theexcerimantal.shared.generated.resources.nav_replay
+import theexcerimantal.shared.generated.resources.nav_robot_label
+import theexcerimantal.shared.generated.resources.nav_settings
+import theexcerimantal.shared.generated.resources.real_robot_label
+import theexcerimantal.shared.generated.resources.simulation_label
+import theexcerimantal.shared.generated.resources.speed_label
+import theexcerimantal.shared.generated.resources.standby_idle
+import theexcerimantal.shared.generated.resources.status_connected
+import theexcerimantal.shared.generated.resources.status_label
+import theexcerimantal.shared.generated.resources.status_simulation_mode
+import theexcerimantal.shared.generated.resources.status_system_ready
+import theexcerimantal.shared.generated.resources.status_waiting_hand
+import theexcerimantal.shared.generated.resources.telemetry_camera_fps
+import theexcerimantal.shared.generated.resources.telemetry_detail
+import theexcerimantal.shared.generated.resources.telemetry_detection_fps
+import theexcerimantal.shared.generated.resources.telemetry_finger_count
+import theexcerimantal.shared.generated.resources.telemetry_hand_position
+import theexcerimantal.shared.generated.resources.telemetry_position_z
+import theexcerimantal.shared.generated.resources.telemetry_render_fps
+import theexcerimantal.shared.generated.resources.telemetry_rotation_y
+import theexcerimantal.shared.generated.resources.telemetry_scale_y
+import theexcerimantal.shared.generated.resources.telemetry_source
+import theexcerimantal.shared.generated.resources.telemetry_title
+import theexcerimantal.shared.generated.resources.tips_text
+import theexcerimantal.shared.generated.resources.top_bar_subtitle
+import theexcerimantal.shared.generated.resources.top_bar_title
+import theexcerimantal.shared.generated.resources.view_2d_label
+import theexcerimantal.shared.generated.resources.view_3d_label
 
 @Composable
 fun TopDashboardBar(
@@ -92,14 +142,14 @@ fun TopDashboardBar(
 
             Column {
                 Text(
-                    text = "Gesture Robot",
+                    text = stringResource(Res.string.top_bar_title),
                     color = RobotColors.textPrimary,
                     fontSize = 17.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 0.3.sp,
                 )
                 Text(
-                    text = "AI Gesture Control",
+                    text = stringResource(Res.string.top_bar_subtitle),
                     color = RobotColors.accentCyan,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Medium,
@@ -130,7 +180,7 @@ fun TopDashboardBar(
                             .background(if (ready) Color(0xFF10B981) else Color(0xFFEF4444)),
                     )
                     Text(
-                        text = if (ready) "System Ready" else state.halt.name,
+                        text = if (ready) stringResource(Res.string.status_system_ready) else state.halt.name,
                         color = if (ready) Color(0xFF10B981) else Color(0xFFEF4444),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -140,7 +190,7 @@ fun TopDashboardBar(
                 Text(text = "|", color = Color(0xFF334155), fontSize = 12.sp)
 
                 Text(
-                    text = if (state.handDetected) "Connected" else "Waiting Hand",
+                    text = if (state.handDetected) stringResource(Res.string.status_connected) else stringResource(Res.string.status_waiting_hand),
                     color = if (state.handDetected) RobotColors.textPrimary else RobotColors.textSecondary,
                     fontSize = 12.sp,
                 )
@@ -153,7 +203,7 @@ fun TopDashboardBar(
                 ) {
                     ScreenMonitorIcon(modifier = Modifier.size(13.dp), color = RobotColors.textSecondary)
                     Text(
-                        text = "Simulation Mode",
+                        text = stringResource(Res.string.status_simulation_mode),
                         color = RobotColors.textSecondary,
                         fontSize = 12.sp,
                     )
@@ -217,7 +267,7 @@ fun KameraPreviewCard(
                     .background(Color(0xFF10B981)),
             )
             Text(
-                text = "Kamera Preview",
+                text = stringResource(Res.string.camera_preview_title),
                 color = RobotColors.textPrimary,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
@@ -284,7 +334,7 @@ fun TelemetryCard(
             ) {
                 TelemetryHeaderIcon(modifier = Modifier.size(15.dp), color = Color(0xFF38BDF8))
                 Text(
-                    text = "Telemetry",
+                    text = stringResource(Res.string.telemetry_title),
                     color = RobotColors.textPrimary,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
@@ -305,7 +355,7 @@ fun TelemetryCard(
                 ) {
                     SlidersIcon(modifier = Modifier.size(11.dp), color = RobotColors.textSecondary)
                     Text(
-                        text = "Detail",
+                        text = stringResource(Res.string.telemetry_detail),
                         color = RobotColors.textSecondary,
                         fontSize = 10.sp,
                     )
@@ -328,55 +378,55 @@ fun TelemetryCard(
         ) {
             TelemetryItemRow(
                 iconColor = Color(0xFF0284C7),
-                label = "Camera FPS",
+                label = stringResource(Res.string.telemetry_camera_fps),
                 value = "${state.frameRates.camera.coerceAtLeast(state.frameRates.detection)} fps",
                 iconType = TelemetryIconType.CAMERA,
             )
             TelemetryItemRow(
                 iconColor = Color(0xFF2563EB),
-                label = "Detection FPS",
+                label = stringResource(Res.string.telemetry_detection_fps),
                 value = "${state.frameRates.detection} fps",
                 iconType = TelemetryIconType.DETECTION,
             )
             TelemetryItemRow(
                 iconColor = Color(0xFF8B5CF6),
-                label = "Render FPS",
+                label = stringResource(Res.string.telemetry_render_fps),
                 value = "${state.frameRates.render.coerceAtLeast(60)} fps",
                 iconType = TelemetryIconType.RENDER,
             )
             TelemetryItemRow(
                 iconColor = Color(0xFF0D9488),
-                label = "Hand Position (X,Y)",
+                label = stringResource(Res.string.telemetry_hand_position),
                 value = "$posX , $posY",
                 iconType = TelemetryIconType.POSITION,
             )
             TelemetryItemRow(
                 iconColor = Color(0xFFD97706),
-                label = "Rotation (Y)",
+                label = stringResource(Res.string.telemetry_rotation_y),
                 value = "$rotY°",
                 iconType = TelemetryIconType.ROTATION,
             )
             TelemetryItemRow(
                 iconColor = Color(0xFF3B82F6),
-                label = "Scale (Y)",
+                label = stringResource(Res.string.telemetry_scale_y),
                 value = "$scaleY",
                 iconType = TelemetryIconType.SCALE,
             )
             TelemetryItemRow(
                 iconColor = Color(0xFF06B6D4),
-                label = "Position Z",
+                label = stringResource(Res.string.telemetry_position_z),
                 value = "$posZ m",
                 iconType = TelemetryIconType.DISTANCE,
             )
             TelemetryItemRow(
                 iconColor = Color(0xFFEA580C),
-                label = "Jumlah Jari",
+                label = stringResource(Res.string.telemetry_finger_count),
                 value = "${state.fingers.extendedCount}",
                 iconType = TelemetryIconType.FINGERS,
             )
             TelemetryItemRow(
                 iconColor = Color(0xFF059669),
-                label = "Source",
+                label = stringResource(Res.string.telemetry_source),
                 value = "MEDIAPIPE",
                 iconType = TelemetryIconType.SOURCE,
             )
@@ -442,7 +492,7 @@ fun TipsCard(modifier: Modifier = Modifier) {
     ) {
         LightbulbIcon(modifier = Modifier.size(20.dp), color = Color(0xFFFBBF24))
         Text(
-            text = "Tips: Gunakan pencahayaan yang cukup agar tracking tangan lebih stabil.",
+            text = stringResource(Res.string.tips_text),
             color = Color(0xFFCBD5E1),
             fontSize = 10.sp,
             lineHeight = 14.sp,
@@ -477,7 +527,7 @@ fun CenterActionDeck(
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Text(
-                text = "AKSI SAAT INI",
+                text = stringResource(Res.string.current_action_label),
                 color = RobotColors.textSecondary,
                 fontSize = 9.sp,
                 fontWeight = FontWeight.Bold,
@@ -502,7 +552,7 @@ fun CenterActionDeck(
 
                 Column {
                     Text(
-                        text = if (state.halt.blocksMovement) state.halt.name else state.stableAction.label,
+                        text = if (state.halt.blocksMovement) state.halt.name else stringResource(state.stableAction.labelRes()),
                         color = actionColor,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
@@ -540,7 +590,7 @@ fun CenterActionDeck(
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Text(
-                text = "STATUS",
+                text = stringResource(Res.string.status_label),
                 color = RobotColors.textSecondary,
                 fontSize = 9.sp,
                 fontWeight = FontWeight.Bold,
@@ -549,9 +599,9 @@ fun CenterActionDeck(
             val active = state.command.isMoving || state.command.isRotating
             val statusLabel = when {
                 state.latched -> state.halt.name
-                state.halt == HaltMode.STOP -> state.stopReason.label
-                active -> "Command Active"
-                else -> "Standby / Idle"
+                state.halt == HaltMode.STOP -> stringResource(state.stopReason.labelRes())
+                active -> stringResource(Res.string.command_active)
+                else -> stringResource(Res.string.standby_idle)
             }
             val statusColor = when {
                 state.halt.blocksMovement -> RobotColors.danger
@@ -584,7 +634,7 @@ fun CenterActionDeck(
                 SpeedometerIcon(modifier = Modifier.size(24.dp), color = Color(0xFF00E5FF))
                 Column {
                     Text(
-                        text = "Kecepatan",
+                        text = stringResource(Res.string.speed_label),
                         color = RobotColors.textSecondary,
                         fontSize = 9.sp,
                     )
@@ -621,14 +671,14 @@ fun CenterActionDeck(
                 WarningTriangleIcon(modifier = Modifier.size(24.dp), color = Color.White)
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = "EMERGENCY STOP",
+                    text = stringResource(Res.string.emergency_stop_title),
                     color = Color.White,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Black,
                     letterSpacing = 0.5.sp,
                 )
                 Text(
-                    text = if (state.latched) "Sentuh RESET" else "Tekan / Tahan",
+                    text = if (state.latched) stringResource(Res.string.emergency_stop_hint_locked) else stringResource(Res.string.emergency_stop_hint_active),
                     color = Color.White.copy(alpha = 0.85f),
                     fontSize = 9.sp,
                 )
@@ -662,7 +712,7 @@ fun PetaGesturGrid(
             ) {
                 HandWaveHeaderIcon(modifier = Modifier.size(15.dp), color = Color(0xFF38BDF8))
                 Text(
-                    text = "PETA GESTUR",
+                    text = stringResource(Res.string.gesture_map_title),
                     color = RobotColors.textPrimary,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
@@ -683,7 +733,7 @@ fun PetaGesturGrid(
                 ) {
                     PencilIcon(modifier = Modifier.size(11.dp), color = RobotColors.textSecondary)
                     Text(
-                        text = "Edit",
+                        text = stringResource(Res.string.edit_label),
                         color = RobotColors.textSecondary,
                         fontSize = 10.sp,
                     )
@@ -698,8 +748,8 @@ fun PetaGesturGrid(
             GestureCardItem(
                 number = "1",
                 action = RobotAction.IDLE,
-                label = "IDLE",
-                subtitle = "(Kepalan tangan)",
+                label = stringResource(RobotAction.IDLE.labelRes()),
+                subtitle = stringResource(RobotAction.IDLE.subtitleRes()),
                 isActive = activeAction == RobotAction.IDLE,
                 onClick = { onGestureClick(RobotAction.IDLE) },
                 modifier = Modifier.weight(1f),
@@ -707,8 +757,8 @@ fun PetaGesturGrid(
             GestureCardItem(
                 number = "2",
                 action = RobotAction.MOVE_FORWARD,
-                label = "MAJU",
-                subtitle = "(1 Jari)",
+                label = stringResource(RobotAction.MOVE_FORWARD.labelRes()),
+                subtitle = stringResource(RobotAction.MOVE_FORWARD.subtitleRes()),
                 isActive = activeAction == RobotAction.MOVE_FORWARD,
                 onClick = { onGestureClick(RobotAction.MOVE_FORWARD) },
                 modifier = Modifier.weight(1f),
@@ -716,8 +766,8 @@ fun PetaGesturGrid(
             GestureCardItem(
                 number = "3",
                 action = RobotAction.MOVE_BACKWARD,
-                label = "MUNDUR",
-                subtitle = "(2 Jari)",
+                label = stringResource(RobotAction.MOVE_BACKWARD.labelRes()),
+                subtitle = stringResource(RobotAction.MOVE_BACKWARD.subtitleRes()),
                 isActive = activeAction == RobotAction.MOVE_BACKWARD,
                 onClick = { onGestureClick(RobotAction.MOVE_BACKWARD) },
                 modifier = Modifier.weight(1f),
@@ -731,8 +781,8 @@ fun PetaGesturGrid(
             GestureCardItem(
                 number = "4",
                 action = RobotAction.ROTATE_LEFT,
-                label = "PUTAR KIRI",
-                subtitle = "(3 Jari)",
+                label = stringResource(RobotAction.ROTATE_LEFT.labelRes()),
+                subtitle = stringResource(RobotAction.ROTATE_LEFT.subtitleRes()),
                 isActive = activeAction == RobotAction.ROTATE_LEFT,
                 onClick = { onGestureClick(RobotAction.ROTATE_LEFT) },
                 modifier = Modifier.weight(1f),
@@ -740,8 +790,8 @@ fun PetaGesturGrid(
             GestureCardItem(
                 number = "5",
                 action = RobotAction.ROTATE_RIGHT,
-                label = "PUTAR KANAN",
-                subtitle = "(4 Jari)",
+                label = stringResource(RobotAction.ROTATE_RIGHT.labelRes()),
+                subtitle = stringResource(RobotAction.ROTATE_RIGHT.subtitleRes()),
                 isActive = activeAction == RobotAction.ROTATE_RIGHT,
                 onClick = { onGestureClick(RobotAction.ROTATE_RIGHT) },
                 modifier = Modifier.weight(1f),
@@ -749,8 +799,8 @@ fun PetaGesturGrid(
             GestureCardItem(
                 number = "6",
                 action = RobotAction.CROUCH,
-                label = "JONGKOK",
-                subtitle = "(5 Jari)",
+                label = stringResource(RobotAction.CROUCH.labelRes()),
+                subtitle = stringResource(RobotAction.CROUCH.subtitleRes()),
                 isActive = activeAction == RobotAction.CROUCH,
                 onClick = { onGestureClick(RobotAction.CROUCH) },
                 modifier = Modifier.weight(1f),
@@ -862,7 +912,7 @@ fun GestureAndHandInfoCard(
         ) {
             EyeHeaderIcon(modifier = Modifier.size(15.dp), color = Color(0xFF38BDF8))
             Text(
-                text = "Gesture & Hand Info",
+                text = stringResource(Res.string.gesture_hand_info_title),
                 color = RobotColors.textPrimary,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
@@ -886,7 +936,7 @@ fun GestureAndHandInfoCard(
                 if (gestureImage != null) {
                     Image(
                         painter = painterResource(gestureImage),
-                        contentDescription = state.stableAction.label,
+                        contentDescription = stringResource(state.stableAction.labelRes()),
                         modifier = Modifier.size(36.dp),
                         contentScale = ContentScale.Fit,
                     )
@@ -906,9 +956,9 @@ fun GestureAndHandInfoCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Text(text = "Gesture", color = RobotColors.textSecondary, fontSize = 10.sp)
+                    Text(text = stringResource(Res.string.label_gesture), color = RobotColors.textSecondary, fontSize = 10.sp)
                     Text(
-                        text = state.stableAction.label,
+                        text = stringResource(state.stableAction.labelRes()),
                         color = Color(0xFF00F5A0),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
@@ -920,7 +970,7 @@ fun GestureAndHandInfoCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Text(text = "Confidence", color = RobotColors.textSecondary, fontSize = 9.sp)
+                    Text(text = stringResource(Res.string.label_confidence), color = RobotColors.textSecondary, fontSize = 9.sp)
                     Text(
                         text = "${(state.confidence * 100).toInt()}%",
                         color = Color.White,
@@ -940,7 +990,7 @@ fun GestureAndHandInfoCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Text(text = "Stability", color = RobotColors.textSecondary, fontSize = 9.sp)
+                    Text(text = stringResource(Res.string.label_stability), color = RobotColors.textSecondary, fontSize = 9.sp)
                     Text(
                         text = "$stabilitySec s",
                         color = Color.White,
@@ -973,7 +1023,7 @@ fun GestureAndHandInfoCard(
                                 .background(if (detected) Color(0xFF10B981) else Color(0xFF64748B)),
                         )
                         Text(
-                            text = if (detected) "Tangan Terdeteksi" else "Tidak Ada",
+                            text = if (detected) stringResource(Res.string.hand_detected) else stringResource(Res.string.hand_not_detected),
                             color = if (detected) Color(0xFF10B981) else Color(0xFF94A3B8),
                             fontSize = 9.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -986,7 +1036,7 @@ fun GestureAndHandInfoCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Text(text = "Jari Terbuka", color = RobotColors.textSecondary, fontSize = 9.sp)
+                    Text(text = stringResource(Res.string.label_fingers_open), color = RobotColors.textSecondary, fontSize = 9.sp)
                     Text(
                         text = if (detected) "${state.fingers.extendedCount}/5" else "0/5",
                         color = RobotColors.textPrimary,
@@ -1005,7 +1055,7 @@ fun GestureAndHandInfoCard(
                     .padding(horizontal = 8.dp, vertical = 5.dp),
             ) {
                 Text(
-                    text = if (locked) "LOCKED" else state.confidenceTier.label,
+                    text = if (locked) stringResource(Res.string.confidence_tier_locked) else stringResource(state.confidenceTier.labelRes()),
                     color = if (locked) Color(0xFF10B981) else Color(0xFF94A3B8),
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Bold,
@@ -1038,7 +1088,7 @@ fun ModeAndViewCard(
         ) {
             ModeHeaderIcon(modifier = Modifier.size(15.dp), color = Color(0xFF38BDF8))
             Text(
-                text = "Mode & View",
+                text = stringResource(Res.string.mode_view_title),
                 color = RobotColors.textPrimary,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
@@ -1052,7 +1102,7 @@ fun ModeAndViewCard(
         ) {
             ModeTogglePill(
                 icon = { GamepadIcon(modifier = Modifier.size(14.dp), color = if (isSimMode) Color.White else RobotColors.textSecondary) },
-                title = "Simulation",
+                title = stringResource(Res.string.simulation_label),
                 isSelected = isSimMode,
                 onClick = {
                     isSimMode = true
@@ -1062,7 +1112,7 @@ fun ModeAndViewCard(
             )
             ModeTogglePill(
                 icon = { RobotLogoIcon(modifier = Modifier.size(14.dp), color = if (!isSimMode) Color.White else RobotColors.textSecondary) },
-                title = "Real Robot",
+                title = stringResource(Res.string.real_robot_label),
                 isSelected = !isSimMode,
                 onClick = {
                     isSimMode = false
@@ -1079,14 +1129,14 @@ fun ModeAndViewCard(
         ) {
             ModeTogglePill(
                 icon = { Grid2dIcon(modifier = Modifier.size(14.dp), color = if (!is3D) Color.White else RobotColors.textSecondary) },
-                title = "2D View",
+                title = stringResource(Res.string.view_2d_label),
                 isSelected = !is3D,
                 onClick = { if (is3D) onToggleRenderMode() },
                 modifier = Modifier.weight(1f),
             )
             ModeTogglePill(
                 icon = { Cube3dIcon(modifier = Modifier.size(14.dp), color = if (is3D) Color.White else RobotColors.textSecondary) },
-                title = "3D View",
+                title = stringResource(Res.string.view_3d_label),
                 isSelected = is3D,
                 onClick = { if (!is3D) onToggleRenderMode() },
                 modifier = Modifier.weight(1f),
@@ -1192,14 +1242,14 @@ fun BottomNavigationDock(
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             DockTab(
-                label = "Home",
+                label = stringResource(Res.string.nav_home),
                 isActive = currentTab == "Home",
                 onClick = { onTabSelect("Home") },
                 icon = { color -> HomeNavIcon(modifier = Modifier.size(15.dp), color = color) },
             )
 
             DockTab(
-                label = "Calibration",
+                label = stringResource(Res.string.nav_calibration),
                 isActive = currentTab == "Calibration",
                 onClick = { onTabSelect("Calibration") },
                 icon = { color -> CrosshairNavIcon(modifier = Modifier.size(15.dp), color = color) },
@@ -1218,7 +1268,7 @@ fun BottomNavigationDock(
                         .clip(CircleShape)
                         .background(Color(0xFFEF4444)),
                 )
-                Text(text = "Record", color = RobotColors.textSecondary, fontSize = 12.sp)
+                Text(text = stringResource(Res.string.nav_record), color = RobotColors.textSecondary, fontSize = 12.sp)
             }
 
             Row(
@@ -1229,11 +1279,11 @@ fun BottomNavigationDock(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 PlayNavIcon(modifier = Modifier.size(15.dp), color = RobotColors.textSecondary)
-                Text(text = "Replay", color = RobotColors.textSecondary, fontSize = 12.sp)
+                Text(text = stringResource(Res.string.nav_replay), color = RobotColors.textSecondary, fontSize = 12.sp)
             }
 
             DockTab(
-                label = "Settings",
+                label = stringResource(Res.string.nav_settings),
                 isActive = currentTab == "Settings",
                 onClick = { onTabSelect("Settings") },
                 icon = { color -> GearIcon(modifier = Modifier.size(15.dp), color = color) },
@@ -1255,8 +1305,8 @@ fun BottomNavigationDock(
                 RobotLogoIcon(modifier = Modifier.size(18.dp), color = RobotColors.textSecondary)
             }
             Column {
-                Text(text = "Robot", color = RobotColors.textSecondary, fontSize = 10.sp)
-                Text(text = "Not Connected", color = Color(0xFF94A3B8), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                Text(text = stringResource(Res.string.nav_robot_label), color = RobotColors.textSecondary, fontSize = 10.sp)
+                Text(text = stringResource(Res.string.nav_not_connected), color = Color(0xFF94A3B8), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }

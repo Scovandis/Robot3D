@@ -14,16 +14,16 @@ enum class HaltMode {
     val blocksMovement: Boolean get() = this != RUNNING
 }
 
-enum class StopReason(val label: String) {
-    NONE(label = "-"),
-    NO_HAND(label = "Tidak ada tangan"),
-    HAND_LOST(label = "Tangan hilang dari frame"),
-    LOW_CONFIDENCE(label = "Keyakinan gestur terlalu rendah"),
-    LOW_FRAME_RATE(label = "Laju deteksi terlalu rendah"),
-    OBSTACLE(label = "Ada penghalang di depan"),
-    BATTERY(label = "Baterai robot kritis"),
-    LINK_LOST(label = "Koneksi ke robot hilang"),
-    COMMAND_TIMEOUT(label = "Robot tidak merespons"),
-    EMERGENCY(label = "Emergency stop"),
-    INTERNAL_ERROR(label = "Kesalahan internal — tekan Reset"),
+enum class StopReason {
+    NONE,
+    NO_HAND,
+    HAND_LOST,
+    LOW_CONFIDENCE,
+    LOW_FRAME_RATE,
+    OBSTACLE,
+    BATTERY,
+    LINK_LOST,
+    COMMAND_TIMEOUT,
+    EMERGENCY,
+    INTERNAL_ERROR,
 }

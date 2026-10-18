@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Bottom navigation dock -->
+    <string name="nav_home">Beranda</string>
+    <string name="nav_calibration">Kalibrasi</string>
+    <string name="nav_record">Rekam</string>
+    <string name="nav_replay">Putar Ulang</string>
+    <string name="nav_settings">Pengaturan</string>
+    <string name="nav_robot_label">Robot</string>
+    <string name="nav_not_connected">Tidak Terhubung</string>
+
+    <!-- Top dashboard bar -->
+    <string name="top_bar_title">Gesture Robot</string>
+    <string name="top_bar_subtitle">Kontrol Gestur AI</string>
+    <string name="status_system_ready">Sistem Siap</string>
+    <string name="status_connected">Terhubung</string>
+    <string name="status_waiting_hand">Menunggu Tangan</string>
+    <string name="status_simulation_mode">Mode Simulasi</string>
+
+    <!-- Camera -->
+    <string name="camera_preview_title">Pratinjau Kamera</string>
+    <string name="camera_permission_denied">Izin kamera\nditolak</string>
+    <string name="camera_preview_inspection">Pratinjau kamera</string>
+    <string name="camera_bind_failed_format">kamera tidak dapat dibuka (%1$s)</string>
+    <string name="camera_unavailable">Kamera tidak\ntersedia</string>
+    <string name="camera_gesture_unsupported">Kontrol gestur hanya tersedia di Android. Gunakan kontrol manual.</string>
+
+    <!-- Telemetry card -->
+    <string name="telemetry_title">Telemetri</string>
+    <string name="telemetry_detail">Detail</string>
+    <string name="telemetry_camera_fps">FPS Kamera</string>
+    <string name="telemetry_detection_fps">FPS Deteksi</string>
+    <string name="telemetry_render_fps">FPS Render</string>
+    <string name="telemetry_hand_position">Posisi Tangan (X,Y)</string>
+    <string name="telemetry_rotation_y">Rotasi (Y)</string>
+    <string name="telemetry_scale_y">Skala (Y)</string>
+    <string name="telemetry_position_z">Posisi Z</string>
+    <string name="telemetry_finger_count">Jumlah Jari</string>
+    <string name="telemetry_source">Sumber</string>
+
+    <!-- Tips card -->
+    <string name="tips_text">Tips: Gunakan pencahayaan yang cukup agar tracking tangan lebih stabil.</string>
+
+    <!-- Center action deck -->
+    <string name="current_action_label">AKSI SAAT INI</string>
+    <string name="status_label">STATUS</string>
+    <string name="command_active">Perintah Aktif</string>
+    <string name="standby_idle">Standby / Diam</string>
+    <string name="speed_label">Kecepatan</string>
+    <string name="emergency_stop_title">EMERGENCY STOP</string>
+    <string name="emergency_stop_hint_locked">Sentuh RESET</string>
+    <string name="emergency_stop_hint_active">Tekan / Tahan</string>
+
+    <!-- Gesture map -->
+    <string name="gesture_map_title">PETA GESTUR</string>
+    <string name="edit_label">Edit</string>
+
+    <!-- RobotAction labels -->
+    <string name="action_idle">IDLE</string>
+    <string name="action_forward">MAJU</string>
+    <string name="action_backward">MUNDUR</string>
+    <string name="action_rotate_left">PUTAR KIRI</string>
+    <string name="action_rotate_right">PUTAR KANAN</string>
+    <string name="action_crouch">JONGKOK</string>
+
+    <!-- Gesture map subtitles -->
+    <string name="gesture_subtitle_idle">(Kepalan tangan)</string>
+    <string name="gesture_subtitle_forward">(1 Jari)</string>
+    <string name="gesture_subtitle_backward">(2 Jari)</string>
+    <string name="gesture_subtitle_rotate_left">(3 Jari)</string>
+    <string name="gesture_subtitle_rotate_right">(4 Jari)</string>
+    <string name="gesture_subtitle_crouch">(5 Jari)</string>
+
+    <!-- Gesture & hand info card -->
+    <string name="gesture_hand_info_title">Info Gestur &amp; Tangan</string>
+    <string name="label_gesture">Gestur</string>
+    <string name="label_confidence">Keyakinan</string>
+    <string name="label_stability">Stabilitas</string>
+    <string name="hand_detected">Tangan Terdeteksi</string>
+    <string name="hand_not_detected">Tidak Ada</string>
+    <string name="label_fingers_open">Jari Terbuka</string>
+
+    <!-- Mode & view card -->
+    <string name="mode_view_title">Mode &amp; Tampilan</string>
+    <string name="simulation_label">Simulasi</string>
+    <string name="real_robot_label">Robot Asli</string>
+    <string name="view_2d_label">Tampilan 2D</string>
+    <string name="view_3d_label">Tampilan 3D</string>
+
+    <!-- Settings screen -->
+    <string name="settings_title">Pengaturan</string>
+    <string name="settings_not_implemented">Pengaturan belum diimplementasikan.\nHalaman ini sudah tersambung ke navigasi asli.</string>
+
+    <!-- Robot control screen -->
+    <string name="halt_active_format">%1$s AKTIF</string>
+    <string name="reset_robot_button">RESET ROBOT</string>
+
+    <!-- Calibration steps -->
+    <string name="calibration_step_center">Letakkan tangan di tengah frame</string>
+    <string name="calibration_step_up">Angkat tangan ke atas</string>
+    <string name="calibration_step_down">Turunkan tangan ke bawah</string>
+    <string name="calibration_step_left">Gerakkan tangan ke kiri</string>
+    <string name="calibration_step_right">Gerakkan tangan ke kanan</string>
+    <string name="calibration_step_fist">Kepalkan tangan</string>
+
+    <!-- Calibration overlay -->
+    <string name="calibration_title_format">KALIBRASI %1$d/6</string>
+    <string name="calibration_sample_enough">Sampel cukup - lanjut ke langkah berikutnya.</string>
+    <string name="calibration_hold_position">Tahan posisi sampai sampel terkumpul.</string>
+    <string name="calibration_next">LANJUT</string>
+    <string name="calibration_finish">SELESAI</string>
+    <string name="calibration_cancel">BATAL</string>
+
+    <!-- Stop reasons -->
+    <string name="stop_reason_none">-</string>
+    <string name="stop_reason_no_hand">Tidak ada tangan</string>
+    <string name="stop_reason_hand_lost">Tangan hilang dari frame</string>
+    <string name="stop_reason_low_confidence">Keyakinan gestur terlalu rendah</string>
+    <string name="stop_reason_low_frame_rate">Laju deteksi terlalu rendah</string>
+    <string name="stop_reason_obstacle">Ada penghalang di depan</string>
+    <string name="stop_reason_battery">Baterai robot kritis</string>
+    <string name="stop_reason_link_lost">Koneksi ke robot hilang</string>
+    <string name="stop_reason_command_timeout">Robot tidak merespons</string>
+    <string name="stop_reason_emergency">Emergency stop</string>
+    <string name="stop_reason_internal_error">Kesalahan internal — tekan Reset</string>
+
+    <!-- Confidence tiers -->
+    <string name="confidence_tier_unknown">UNKNOWN</string>
+    <string name="confidence_tier_detecting">DETECTING</string>
+    <string name="confidence_tier_candidate">CANDIDATE</string>
+    <string name="confidence_tier_locked">LOCKED</string>
+
+    <!-- Robot3dCanvas inspection placeholder -->
+    <string name="robot_3d_placeholder_title">ROBOT 3D</string>
+    <string name="robot_3d_placeholder_subtitle">Filament PBR</string>
+</resources>

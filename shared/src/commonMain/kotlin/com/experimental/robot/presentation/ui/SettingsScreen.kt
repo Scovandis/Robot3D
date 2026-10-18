@@ -22,6 +22,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.jetbrains.compose.resources.stringResource
+import theexcerimantal.shared.generated.resources.Res
+import theexcerimantal.shared.generated.resources.settings_not_implemented
+import theexcerimantal.shared.generated.resources.settings_title
 
 @Preview
 @Composable
@@ -53,7 +57,7 @@ fun SettingsScreen(
                 Text(text = "←", color = RobotColors.textPrimary, fontSize = 16.sp)
             }
             Text(
-                text = "Settings",
+                text = stringResource(Res.string.settings_title),
                 color = RobotColors.textPrimary,
                 fontSize = 17.sp,
                 fontWeight = FontWeight.Bold,
@@ -62,7 +66,7 @@ fun SettingsScreen(
 
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text(
-                text = "Pengaturan belum diimplementasikan.\nHalaman ini sudah tersambung ke navigasi asli.",
+                text = stringResource(Res.string.settings_not_implemented),
                 color = RobotColors.textSecondary,
                 fontSize = 13.sp,
                 textAlign = TextAlign.Center,

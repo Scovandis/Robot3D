@@ -39,6 +39,12 @@ import com.experimental.robot.data.TrackerStatus
 import com.experimental.robot.data.camera.HandLandmarkerDetector
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.getString
+import org.jetbrains.compose.resources.stringResource
+import theexcerimantal.shared.generated.resources.Res
+import theexcerimantal.shared.generated.resources.camera_bind_failed_format
+import theexcerimantal.shared.generated.resources.camera_permission_denied
+import theexcerimantal.shared.generated.resources.camera_preview_inspection
 import java.util.concurrent.Executors
 
 @Composable
@@ -48,7 +54,7 @@ actual fun CameraFeed(
 ) {
     val context = LocalContext.current
     if (LocalInspectionMode.current) {
-        CameraPlaceholder(text = "Preview kamera", modifier = modifier)
+        CameraPlaceholder(text = stringResource(Res.string.camera_preview_inspection), modifier = modifier)
         return
     }
 
@@ -70,7 +76,7 @@ actual fun CameraFeed(
     if (hasPermission) {
         CameraPipeline(stream = stream, modifier = modifier)
     } else {
-        CameraPlaceholder(text = "Izin kamera\nditolak", modifier = modifier)
+        CameraPlaceholder(text = stringResource(Res.string.camera_permission_denied), modifier = modifier)
     }
 }
 
@@ -134,7 +140,7 @@ private fun CameraPipeline(stream: HandLandmarkStream, modifier: Modifier) {
             provider.bindToLifecycle(lifecycleOwner, selector, preview, analysis)
         } catch (t: Throwable) {
             Log.e("CameraFeed", "Gagal mengikat kamera", t)
-            stream.publishStatus(TrackerStatus.Error("kamera tidak dapat dibuka (${t.message})"))
+            stream.publishStatus(TrackerStatus.Error(getString(Res.string.camera_bind_failed_format, t.message ?: "")))
         }
     }
 
