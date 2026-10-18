@@ -14,11 +14,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -54,6 +57,7 @@ import theexcerimantal.shared.generated.resources.Res
 import theexcerimantal.shared.generated.resources.ic_gesture_backward
 import theexcerimantal.shared.generated.resources.ic_gesture_crouch
 import theexcerimantal.shared.generated.resources.ic_gesture_forward
+import theexcerimantal.shared.generated.resources.ic_gesture_idle
 import theexcerimantal.shared.generated.resources.ic_gesture_rotate_left
 import theexcerimantal.shared.generated.resources.ic_gesture_rotate_right
 
@@ -220,119 +224,36 @@ fun KameraPreviewCard(
             )
         }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(160.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(Color(0xFF070D19))
+                .border(1.dp, Color(0xFF1E3A5F), RoundedCornerShape(10.dp)),
         ) {
+            CameraFeed(stream = stream, modifier = Modifier.fillMaxSize())
+            HandSkeletonOverlay(
+                landmarks = state.landmarks,
+                accent = RobotColors.forAction(state.stableAction),
+                crouchThresholdY = 0.65f,
+                modifier = Modifier.fillMaxSize(),
+            )
+
             Box(
                 modifier = Modifier
-                    .weight(1.15f)
-                    .height(115.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(Color(0xFF070D19))
-                    .border(1.dp, Color(0xFF1E3A5F), RoundedCornerShape(10.dp)),
+                    .padding(6.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(Color(0xCC070D19))
+                    .padding(horizontal = 6.dp, vertical = 2.dp),
             ) {
-                CameraFeed(stream = stream, modifier = Modifier.fillMaxSize())
-                HandSkeletonOverlay(
-                    landmarks = state.landmarks,
-                    accent = RobotColors.forAction(state.stableAction),
-                    crouchThresholdY = 0.65f,
-                    modifier = Modifier.fillMaxSize(),
+                Text(
+                    text = "FPS ${state.frameRates.camera.coerceAtLeast(state.frameRates.detection)}",
+                    color = Color.White,
+                    fontSize = 9.sp,
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Bold,
                 )
-
-                Box(
-                    modifier = Modifier
-                        .padding(6.dp)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(Color(0xCC070D19))
-                        .padding(horizontal = 6.dp, vertical = 2.dp),
-                ) {
-                    Text(
-                        text = "FPS ${state.frameRates.camera.coerceAtLeast(state.frameRates.detection)}",
-                        color = Color.White,
-                        fontSize = 9.sp,
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-            }
-
-            Column(
-                modifier = Modifier.weight(0.85f),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                val detected = state.handDetected
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(if (detected) Color(0x2010B981) else Color(0x2064748B))
-                        .border(1.dp, if (detected) Color(0x6010B981) else Color(0x4064748B), RoundedCornerShape(12.dp))
-                        .padding(horizontal = 8.dp, vertical = 3.dp),
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(5.dp)
-                                .clip(CircleShape)
-                                .background(if (detected) Color(0xFF10B981) else Color(0xFF64748B)),
-                        )
-                        Text(
-                            text = if (detected) "Tangan Terdeteksi" else "Tidak Ada",
-                            color = if (detected) Color(0xFF10B981) else Color(0xFF94A3B8),
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                    }
-                }
-
-                HandSilhouetteIcon(
-                    modifier = Modifier.size(32.dp),
-                    color = if (detected) Color(0xFF00F5A0) else Color(0xFF475569),
-                )
-
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        text = "Jari Terbuka",
-                        color = RobotColors.textSecondary,
-                        fontSize = 9.sp,
-                    )
-                    Text(
-                        text = if (detected) "${state.fingers.extendedCount}/5" else "0/5",
-                        color = RobotColors.textPrimary,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Text(text = "Confidence", color = RobotColors.textSecondary, fontSize = 9.sp)
-                        Text(
-                            text = "${(state.confidence * 100).toInt()}%",
-                            color = RobotColors.accentCyan,
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = FontFamily.Monospace,
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(2.dp))
-                    MiniProgressBar(
-                        progress = state.confidence,
-                        barColor = Color(0xFF00E5FF),
-                        modifier = Modifier.fillMaxWidth().height(4.dp),
-                    )
-                }
             }
         }
     }
@@ -399,60 +320,67 @@ fun TelemetryCard(
         val rotY = state.robot.rotationY.toInt()
         val scaleY = (state.robot.scaleY * 100).toInt() / 100f
 
-        TelemetryItemRow(
-            iconColor = Color(0xFF0284C7),
-            label = "Camera FPS",
-            value = "${state.frameRates.camera.coerceAtLeast(state.frameRates.detection)} fps",
-            iconType = TelemetryIconType.CAMERA,
-        )
-        TelemetryItemRow(
-            iconColor = Color(0xFF2563EB),
-            label = "Detection FPS",
-            value = "${state.frameRates.detection} fps",
-            iconType = TelemetryIconType.DETECTION,
-        )
-        TelemetryItemRow(
-            iconColor = Color(0xFF8B5CF6),
-            label = "Render FPS",
-            value = "${state.frameRates.render.coerceAtLeast(60)} fps",
-            iconType = TelemetryIconType.RENDER,
-        )
-        TelemetryItemRow(
-            iconColor = Color(0xFF0D9488),
-            label = "Hand Position (X,Y)",
-            value = "$posX , $posY",
-            iconType = TelemetryIconType.POSITION,
-        )
-        TelemetryItemRow(
-            iconColor = Color(0xFFD97706),
-            label = "Rotation (Y)",
-            value = "$rotY°",
-            iconType = TelemetryIconType.ROTATION,
-        )
-        TelemetryItemRow(
-            iconColor = Color(0xFF3B82F6),
-            label = "Scale (Y)",
-            value = "$scaleY",
-            iconType = TelemetryIconType.SCALE,
-        )
-        TelemetryItemRow(
-            iconColor = Color(0xFF06B6D4),
-            label = "Position Z",
-            value = "$posZ m",
-            iconType = TelemetryIconType.DISTANCE,
-        )
-        TelemetryItemRow(
-            iconColor = Color(0xFFEA580C),
-            label = "Jumlah Jari",
-            value = "${state.fingers.extendedCount}",
-            iconType = TelemetryIconType.FINGERS,
-        )
-        TelemetryItemRow(
-            iconColor = Color(0xFF059669),
-            label = "Source",
-            value = "MEDIAPIPE",
-            iconType = TelemetryIconType.SOURCE,
-        )
+        Column(
+            modifier = Modifier
+                .heightIn(max = 240.dp)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(7.dp),
+        ) {
+            TelemetryItemRow(
+                iconColor = Color(0xFF0284C7),
+                label = "Camera FPS",
+                value = "${state.frameRates.camera.coerceAtLeast(state.frameRates.detection)} fps",
+                iconType = TelemetryIconType.CAMERA,
+            )
+            TelemetryItemRow(
+                iconColor = Color(0xFF2563EB),
+                label = "Detection FPS",
+                value = "${state.frameRates.detection} fps",
+                iconType = TelemetryIconType.DETECTION,
+            )
+            TelemetryItemRow(
+                iconColor = Color(0xFF8B5CF6),
+                label = "Render FPS",
+                value = "${state.frameRates.render.coerceAtLeast(60)} fps",
+                iconType = TelemetryIconType.RENDER,
+            )
+            TelemetryItemRow(
+                iconColor = Color(0xFF0D9488),
+                label = "Hand Position (X,Y)",
+                value = "$posX , $posY",
+                iconType = TelemetryIconType.POSITION,
+            )
+            TelemetryItemRow(
+                iconColor = Color(0xFFD97706),
+                label = "Rotation (Y)",
+                value = "$rotY°",
+                iconType = TelemetryIconType.ROTATION,
+            )
+            TelemetryItemRow(
+                iconColor = Color(0xFF3B82F6),
+                label = "Scale (Y)",
+                value = "$scaleY",
+                iconType = TelemetryIconType.SCALE,
+            )
+            TelemetryItemRow(
+                iconColor = Color(0xFF06B6D4),
+                label = "Position Z",
+                value = "$posZ m",
+                iconType = TelemetryIconType.DISTANCE,
+            )
+            TelemetryItemRow(
+                iconColor = Color(0xFFEA580C),
+                label = "Jumlah Jari",
+                value = "${state.fingers.extendedCount}",
+                iconType = TelemetryIconType.FINGERS,
+            )
+            TelemetryItemRow(
+                iconColor = Color(0xFF059669),
+                label = "Source",
+                value = "MEDIAPIPE",
+                iconType = TelemetryIconType.SOURCE,
+            )
+        }
     }
 }
 
@@ -832,7 +760,7 @@ fun PetaGesturGrid(
 }
 
 private fun gestureImageResFor(action: RobotAction): DrawableResource? = when (action) {
-    RobotAction.IDLE -> null
+    RobotAction.IDLE -> Res.drawable.ic_gesture_idle
     RobotAction.MOVE_FORWARD -> Res.drawable.ic_gesture_forward
     RobotAction.MOVE_BACKWARD -> Res.drawable.ic_gesture_backward
     RobotAction.ROTATE_LEFT -> Res.drawable.ic_gesture_rotate_left
@@ -946,6 +874,7 @@ fun GestureAndHandInfoCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            val gestureImage = gestureImageResFor(state.stableAction)
             Box(
                 modifier = Modifier
                     .size(54.dp)
@@ -954,12 +883,24 @@ fun GestureAndHandInfoCard(
                     .border(1.dp, Color(0xFF1E3A5F), RoundedCornerShape(12.dp)),
                 contentAlignment = Alignment.Center,
             ) {
-                HandSilhouetteIcon(modifier = Modifier.size(32.dp), color = Color(0xFF00F5A0))
+                if (gestureImage != null) {
+                    Image(
+                        painter = painterResource(gestureImage),
+                        contentDescription = state.stableAction.label,
+                        modifier = Modifier.size(36.dp),
+                        contentScale = ContentScale.Fit,
+                    )
+                } else {
+                    HandSilhouetteIcon(modifier = Modifier.size(32.dp), color = Color(0xFF00F5A0))
+                }
             }
 
             Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(3.dp),
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(max = 150.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -1012,6 +953,47 @@ fun GestureAndHandInfoCard(
                     barColor = Color(0xFF10B981),
                     modifier = Modifier.fillMaxWidth().height(4.dp),
                 )
+
+                val detected = state.handDetected
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (detected) Color(0x2010B981) else Color(0x2064748B))
+                        .border(1.dp, if (detected) Color(0x6010B981) else Color(0x4064748B), RoundedCornerShape(12.dp))
+                        .padding(horizontal = 8.dp, vertical = 3.dp),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(5.dp)
+                                .clip(CircleShape)
+                                .background(if (detected) Color(0xFF10B981) else Color(0xFF64748B)),
+                        )
+                        Text(
+                            text = if (detected) "Tangan Terdeteksi" else "Tidak Ada",
+                            color = if (detected) Color(0xFF10B981) else Color(0xFF94A3B8),
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(text = "Jari Terbuka", color = RobotColors.textSecondary, fontSize = 9.sp)
+                    Text(
+                        text = if (detected) "${state.fingers.extendedCount}/5" else "0/5",
+                        color = RobotColors.textPrimary,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
             }
 
             val locked = state.locked
