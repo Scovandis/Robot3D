@@ -33,6 +33,8 @@ import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.experimental.robot.data.HandLandmarkStream
 import com.experimental.robot.data.TrackerStatus
@@ -64,6 +66,23 @@ actual fun CameraFeed(
     ) { granted ->
         hasPermission = granted
         if (!granted) stream.publishStatus(TrackerStatus.PermissionRequired)
+    }
+
+    // Jaring pengaman: beberapa ROM (mis. MIUI/HyperOS) tidak selalu mengirim hasil dialog
+    // izin kembali ke callback di atas - terutama ketika sistem sudah punya catatan izin
+    // granted dari instalasi sebelumnya dan tidak benar-benar menampilkan dialog apa pun.
+    // Tanpa ini, `hasPermission` bisa nyangkut di false selamanya walau OS sudah meng-grant
+    // izinnya. Re-check status sebenarnya setiap kali Activity ini resume (termasuk sesaat
+    // setelah dialog izin sistem ditutup, yang juga memicu ON_RESUME).
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                hasPermission = context.hasCameraPermission()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     LaunchedEffect(hasPermission) {
