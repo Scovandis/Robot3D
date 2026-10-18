@@ -39,4 +39,5 @@ enum class StopReason(val label: String) {
     LINK_LOST(label = "Koneksi ke robot hilang"),
     COMMAND_TIMEOUT(label = "Robot tidak merespons"),
     EMERGENCY(label = "Emergency stop"),
+    INTERNAL_ERROR(label = "Kesalahan internal — tekan Reset"),
 }

@@ -16,12 +16,14 @@ import com.experimental.robot.domain.gesture.HandGestureClassifier
 import com.experimental.robot.domain.gesture.PerceptionSnapshot
 import com.experimental.robot.domain.gesture.TemporalStabilizer
 import com.experimental.robot.domain.model.FingerState
+import com.experimental.robot.domain.model.HaltMode
 import com.experimental.robot.domain.model.HandFrame
 import com.experimental.robot.domain.model.HandLandmarkIndex
 import com.experimental.robot.domain.model.Handedness
 import com.experimental.robot.domain.model.RobotAction
 import com.experimental.robot.domain.model.RobotCommand
 import com.experimental.robot.domain.model.RobotState
+import com.experimental.robot.domain.model.StopReason
 import com.experimental.robot.domain.motion.RobotMotionEngine
 import com.experimental.robot.domain.safety.SafetyController
 import com.experimental.robot.domain.safety.SafetySignals
@@ -136,6 +138,21 @@ class RobotControlViewModel(
      * Hanya menghasilkan snapshot dan angka telemetri - tidak ada keputusan gerak di sini.
      */
     fun onHandFrame(frame: HandFrame?) {
+        try {
+            onHandFrameUnsafe(frame)
+        } catch (t: Throwable) {
+            // Frame ini dibuang, bukan dipakai. Tidak menyentuh [snapshot] di sini
+            // disengaja: [frameAtMs]-nya tetap dari frame baik terakhir, sehingga
+            // mekanisme hand-lost timeout di GestureStateMachine (lihat KDoc
+            // PerceptionSnapshot) otomatis mengambil alih kalau frame rusak terus
+            // berulang - persis seperti saat kamera macet total. Tanpa try-catch ini,
+            // satu frame cacat akan mematikan collector dan membuat seluruh app force
+            // close karena exception tak tertangani naik dari coroutine.
+            println("RobotControlViewModel.onHandFrame gagal, frame dibuang: $t")
+        }
+    }
+
+    private fun onHandFrameUnsafe(frame: HandFrame?) {
         val now = nowMs()
         val detectionFps = detectionRate.tick(now)
         val result = classifier.classify(frame)
@@ -202,6 +219,29 @@ class RobotControlViewModel(
     }
 
     private fun tick(now: Long, deltaSeconds: Float) {
+        try {
+            tickUnsafe(now, deltaSeconds)
+        } catch (t: Throwable) {
+            // Loop kendali ini safety-critical (lihat KDoc kelas) - exception tak tertangani
+            // di sini akan naik dari coroutine viewModelScope dan force-close seluruh app,
+            // persis saat robot sedang bergerak. Daripada itu, kunci ke SAFETY_LOCK (setara
+            // emergency stop sistem) yang hanya bisa dibuka lewat resetRobot() - sama seperti
+            // pola isLatched lain di HaltMode - supaya pengguna sadar ada yang salah alih-alih
+            // robot diam-diam berhenti merespons atau app mati total.
+            println("RobotControlViewModel.tick gagal, mengunci ke SAFETY_LOCK: $t")
+            manualAction = null
+            _uiState.update {
+                it.copy(
+                    command = RobotCommand.STOP,
+                    halt = HaltMode.SAFETY_LOCK,
+                    stopReason = StopReason.INTERNAL_ERROR,
+                    manualOverride = false,
+                )
+            }
+        }
+    }
+
+    private fun tickUnsafe(now: Long, deltaSeconds: Float) {
         val perception = manualAction?.let { action ->
             // Pad manual meniru gestur yang sudah terkunci penuh, sehingga tetap
             // melewati state machine dan gerbang safety seperti gestur asli.
