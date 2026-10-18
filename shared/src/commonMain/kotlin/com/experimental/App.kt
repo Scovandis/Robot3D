@@ -10,7 +10,7 @@ import com.experimental.navigation.AppNavigation
 import com.experimental.robot.presentation.ui.RobotColors
 
 @Composable
-@Preview
+@Preview(device = "spec:width=1280dp,height=800dp,dpi=240,orientation=landscape")
 fun App() {
     MaterialTheme(
         colorScheme = darkColorScheme(
