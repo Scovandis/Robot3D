@@ -1,10 +1,3 @@
-// TODO(AUDIT_INCOMPLETE.md #1): dead code — rasterizer software ini (bersama RobotMeshBuilder.kt
-// dan ObjMeshLoader.kt di package yang sama) tidak dipanggil dari Composable produksi manapun.
-// RobotStage (RobotControlScreen.kt) memilih antara Robot3dCanvas (Filament) atau RobotCanvas
-// (Compose Canvas 2D) — keduanya tidak memakai kelas di package ini. Kemungkinan besar ini
-// renderer sebelum migrasi ke Filament yang belum dibersihkan. Hanya dipakai oleh
-// Render3dTest.kt/ObjMeshLoaderTest.kt. Putuskan: hapus, atau sambungkan sebagai mode render
-// ketiga yang benar-benar bisa dipilih user (mis. fallback untuk device tanpa GPU).
 package com.experimental.robot.presentation.render
 
 import androidx.compose.ui.geometry.Offset
@@ -18,17 +11,6 @@ import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
 
-/**
- * Kamera orbit pinhole: mengelilingi [target] pada jarak, azimut, dan pitch tertentu.
- *
- * Karena kamera selalu diarahkan ke [target], titik tersebut jatuh tepat di tengah
- * canvas berapa pun pitch/azimutnya — jadi robot tidak pernah lari ke tepi layar.
- *
- * @param azimuthDegrees sudut mendatar; nilai negatif menggeser kamera ke kiri
- *        sehingga robot terlihat dari sudut 3/4 (kesan 3D lebih terasa).
- * @param pitchDegrees sudut pandang dari atas.
- * @param focalLength panjang fokus relatif terhadap dimensi acuan canvas.
- */
 data class Camera(
     val target: Vec3 = Vec3(0f, 1.3f, 0f),
     val distance: Float = DEFAULT_DISTANCE,
@@ -47,10 +29,6 @@ data class Camera(
             )
         }
 
-    /**
-     * Matriks world -> view: geser ke posisi kamera, lalu batalkan azimut dan pitch.
-     * Hasilnya [target] berada tepat di (0, 0, -[distance]).
-     */
     fun viewMatrix(): Mat4 {
         val pos = position
         return Mat4.rotationX(pitchDegrees) *
@@ -61,38 +39,27 @@ data class Camera(
     private fun Float.toRadians(): Float = this * PI.toFloat() / 180f
 
     companion object {
-        /** Jarak kamera bawaan; juga acuan tombol "reset" pada kontrol zoom. */
         const val DEFAULT_DISTANCE = 5.2f
 
-        /** Batas zoom-in: robot tidak boleh menembus lensa kamera. */
         const val MIN_DISTANCE = 2.4f
 
-        /** Batas zoom-out: robot tidak menyusut jadi titik. */
         const val MAX_DISTANCE = 12f
 
-        /** Kenaikan jarak per satu tekan tombol zoom. */
         const val ZOOM_STEP = 0.8f
     }
 }
 
-/**
- * Renderer 3D software: proyeksi perspektif + back-face culling + painter's algorithm
- * + flat shading Lambert. Berjalan penuh di commonMain sehingga robot 3D tampil sama
- * di Android, Desktop, dan iOS tanpa engine grafis tambahan.
- */
 class SoftwareRenderer(
     private val lightDirection: Vec3 = Vec3(-0.45f, 0.8f, 0.6f).normalized(),
     private val ambient: Float = 0.34f,
 ) {
 
-    /** Sisi yang sudah siap digambar, beserta kedalaman untuk pengurutan. */
     private class Fragment(
         val path: Path,
         val color: Color,
         val depth: Float,
     )
 
-    /** [camera] diteruskan per panggilan (bukan disimpan) agar zoom bisa berubah tiap frame. */
     fun render(scope: DrawScope, mesh: Mesh, camera: Camera, canvasSize: Size) {
         val view = camera.viewMatrix()
         val viewVertices = mesh.vertices.map(view::transform)
@@ -101,13 +68,11 @@ class SoftwareRenderer(
         mesh.faces.forEach { face ->
             val corners = face.indices.map { viewVertices[it] }
 
-            // Buang sisi yang berada di belakang / terlalu dekat bidang kamera.
             if (corners.any { it.z > -NEAR_PLANE }) return@forEach
 
             val normal = faceNormal(corners)
             val centroid = corners.centroid()
 
-            // Back-face culling: sisi terlihat bila normalnya mengarah ke kamera (titik asal view).
             if (normal dot -centroid <= 0f) return@forEach
 
             val shade = if (face.emissive) {
@@ -131,12 +96,10 @@ class SoftwareRenderer(
             )
         }
 
-        // Gambar dari yang terjauh (z paling negatif) ke yang terdekat.
         fragments.sortBy { it.depth }
         fragments.forEach { scope.drawPath(it.path, it.color) }
     }
 
-    /** Gambar garis 3D (dipakai untuk grid lantai) dengan proyeksi yang sama. */
     fun renderLine(
         scope: DrawScope,
         from: Vec3,
@@ -159,10 +122,7 @@ class SoftwareRenderer(
         )
     }
 
-    /** Proyeksi view-space -> koordinat layar (Y layar dibalik). */
     private fun project(point: Vec3, camera: Camera, canvasSize: Size): Offset {
-        // Dimensi acuan berbasis tinggi (dibatasi lebar) agar robot mengisi panggung
-        // secara wajar baik di layar ponsel yang tinggi maupun jendela desktop yang lebar.
         val reference = min(canvasSize.height, canvasSize.width * 1.6f)
         val scale = camera.focalLength * reference / -point.z
         return Offset(

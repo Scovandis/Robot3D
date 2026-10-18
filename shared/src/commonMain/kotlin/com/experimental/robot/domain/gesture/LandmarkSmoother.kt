@@ -3,12 +3,6 @@ package com.experimental.robot.domain.gesture
 import com.experimental.robot.domain.model.HandFrame
 import com.experimental.robot.domain.model.HandPoint
 
-/**
- * Exponential moving average per landmark untuk menekan jitter deteksi
- * sebelum data masuk ke classifier.
- *
- * @param alpha 0f..1f; makin kecil makin halus tapi makin lambat merespons.
- */
 class LandmarkSmoother(private val alpha: Float = 0.5f) {
 
     private var previous: List<HandPoint>? = null

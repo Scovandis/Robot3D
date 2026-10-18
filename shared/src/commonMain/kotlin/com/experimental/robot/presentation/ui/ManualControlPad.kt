@@ -1,8 +1,3 @@
-// TODO(AUDIT_INCOMPLETE.md #4, #5): seluruh file ini tidak dipanggil dari layar manapun.
-// RobotControlScreen.kt memakai PetaGesturGrid (DashboardComponents.kt) sebagai gantinya, yang
-// hanya tap-sekali (.clickable) sehingga onManualActionReleased() tidak pernah terpanggil dan
-// override manual mengunci permanen. Pad di file ini sudah punya pola press-and-hold yang benar
-// (onPress/tryAwaitRelease di bawah) — solusi siap pakai untuk bug tersebut, tinggal disambungkan.
 package com.experimental.robot.presentation.ui
 
 import androidx.compose.foundation.background
@@ -25,10 +20,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.experimental.robot.domain.model.RobotAction
 
-/**
- * Kontrol manual (tahan tombol) sebagai cadangan bila kamera tidak tersedia
- * atau untuk menguji layer motion tanpa gestur.
- */
 @Composable
 fun ManualControlPad(
     onPressed: (RobotAction) -> Unit,

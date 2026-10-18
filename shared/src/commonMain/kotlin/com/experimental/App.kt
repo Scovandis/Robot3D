@@ -9,9 +9,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.experimental.navigation.AppNavigation
 import com.experimental.robot.presentation.ui.RobotColors
 
-/**
- * Titik masuk UI bersama: tema gelap + Navigation 3 host berisi layar kontrol robot.
- */
 @Composable
 @Preview
 fun App() {

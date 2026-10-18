@@ -27,14 +27,6 @@ import androidx.compose.ui.unit.sp
 import com.experimental.robot.presentation.viewmodel.CalibrationUiState
 import com.experimental.robot.presentation.viewmodel.RobotUiState
 
-/**
- * Tombol emergency stop.
- *
- * Selalu terlihat, tidak pernah disembunyikan di balik menu, dan tidak pernah dinonaktifkan.
- * Sebuah tombol berhenti yang bisa hilang bukan tombol berhenti.
- */
-// TODO(AUDIT_INCOMPLETE.md #5): tidak dipanggil dari layar manapun — RobotControlScreen memakai
-// tombol EMERGENCY STOP inline di CenterActionDeck (DashboardComponents.kt) sebagai gantinya.
 @Composable
 fun EmergencyStopButton(
     onEmergencyStop: () -> Unit,
@@ -58,14 +50,6 @@ fun EmergencyStopButton(
     }
 }
 
-/**
- * Banner alasan berhenti, dengan tombol RESET saat kunci darurat aktif.
- *
- * Emergency stop dan safety lock sengaja tidak bisa pulih sendiri, jadi UI harus
- * menyediakan satu-satunya jalan keluarnya secara eksplisit.
- */
-// TODO(AUDIT_INCOMPLETE.md #5): tidak dipanggil dari layar manapun — RobotControlScreen memakai
-// banner HALT inline (RobotControlScreen.kt, blok "Alert Banner") sebagai gantinya.
 @Composable
 fun SafetyBanner(
     state: RobotUiState,
@@ -118,12 +102,6 @@ fun SafetyBanner(
     }
 }
 
-/**
- * Overlay wizard kalibrasi: satu instruksi per langkah, dengan progres pengumpulan sampel.
- *
- * Selama kalibrasi berjalan, robot dipaksa berhenti - snapshot persepsi tidak
- * diterbitkan sama sekali, jadi tidak ada perintah yang bisa lolos.
- */
 @Composable
 fun CalibrationOverlay(
     calibration: CalibrationUiState,
@@ -207,9 +185,6 @@ private fun CalibrationButton(label: String, enabled: Boolean, onTap: () -> Unit
     }
 }
 
-/** Tombol memulai wizard kalibrasi. */
-// TODO(AUDIT_INCOMPLETE.md #5): tidak dipanggil dari layar manapun — RobotControlScreen memicu
-// startCalibration() lewat tab "Calibration" di BottomNavigationDock, bukan lewat tombol ini.
 @Composable
 fun CalibrationLauncher(onStart: () -> Unit, modifier: Modifier = Modifier) {
     Box(

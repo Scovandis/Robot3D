@@ -1,6 +1,5 @@
 package com.experimental.robot.domain.model
 
-/** Status ekstensi (terbuka/tertutup) tiap jari untuk satu frame. */
 data class FingerState(
     val thumb: Boolean = false,
     val index: Boolean = false,
@@ -8,11 +7,9 @@ data class FingerState(
     val ring: Boolean = false,
     val pinky: Boolean = false,
 ) {
-    /** Jumlah jari terbuka tanpa menghitung jempol (sesuai logika klasifikasi). */
     val extendedCount: Int
         get() = listOf(index, middle, ring, pinky).count { it }
 
-    /** Semua jari (termasuk jempol) tertutup -> kepalan tangan. */
     val isFist: Boolean
         get() = extendedCount == 0 && !thumb
 

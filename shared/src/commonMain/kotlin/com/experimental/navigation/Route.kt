@@ -7,11 +7,9 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerializationStrategy
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.modules.SerializersModule
+import kotlinx.serialization.modules.polymorphic
+import kotlinx.serialization.modules.subclass
 
-/**
- * Root of the app's navigation graph. New screens are added as sibling
- * [Route] subtypes and registered in [AppNavigation]'s entryProvider.
- */
 @Serializable
 sealed interface Route : NavKey
 
@@ -22,23 +20,24 @@ data object RobotControl : Route
 data object Settings : Route
 
 /**
- * Lets [androidx.navigation3.runtime.rememberNavBackStack] save/restore the back stack even
- * though [NavKey] (from the navigation3 library) isn't itself a `@Serializable sealed` type
- * kotlinx.serialization can enumerate ahead of time.
+ * `rememberNavBackStack` refuses to run unless `serializersModule` actually registers `NavKey`
+ * open polymorphism via `polymorphic(NavKey::class) { ... }` - an empty/default module (which is
+ * all `polymorphicDefaultSerializer`/`polymorphicDefaultDeserializer` alone produced) throws:
+ * "You must pass a `SavedStateConfiguration.serializersModule` configured to handle `NavKey`
+ * open polymorphism."
  *
- * Delegates every [NavKey] that is actually a [Route] to [Route.serializer] - the sealed
- * serializer the compiler plugin already generates for every current *and future* `: Route`
- * subtype - instead of listing concrete classes one by one.
- *
- * A manual `subclass(RobotControl::class)` / `subclass(Settings::class)` list used to live here
- * and caused a force close (see commit "fix force close"): a new `Route` subtype can be added
- * without remembering to also register it here, and the process-restore path would then fail to
- * (de)serialize the back stack the first time Android recreated the Activity. Routing through
- * [Route.serializer] removes that footgun entirely - there is nothing left to forget to update.
+ * So every current `Route` subtype is registered explicitly below (required). The
+ * `polymorphicDefault*` fallback is kept on top so a *future* `Route` subtype someone forgets to
+ * add here still (de)serializes via `Route.serializer()` instead of crashing - see "fix force
+ * close".
  */
 @OptIn(ExperimentalSerializationApi::class)
 val RouteSavedStateConfiguration: SavedStateConfiguration = SavedStateConfiguration {
     serializersModule = SerializersModule {
+        polymorphic(NavKey::class) {
+            subclass(RobotControl::class, RobotControl.serializer())
+            subclass(Settings::class, Settings.serializer())
+        }
         polymorphicDefaultSerializer(NavKey::class) { value ->
             @Suppress("UNCHECKED_CAST")
             (value as? Route)?.let { Route.serializer() as SerializationStrategy<NavKey> }

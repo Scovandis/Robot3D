@@ -2,7 +2,6 @@ package com.experimental.robot.presentation.render
 
 import kotlin.math.sqrt
 
-/** Vektor 3D untuk pipeline render (sistem tangan kanan: X kanan, Y atas, Z ke arah kamera). */
 data class Vec3(val x: Float, val y: Float, val z: Float) {
 
     operator fun plus(other: Vec3) = Vec3(x + other.x, y + other.y, z + other.z)

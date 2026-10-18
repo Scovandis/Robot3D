@@ -57,8 +57,6 @@ import theexcerimantal.shared.generated.resources.ic_gesture_forward
 import theexcerimantal.shared.generated.resources.ic_gesture_rotate_left
 import theexcerimantal.shared.generated.resources.ic_gesture_rotate_right
 
-// ── TOP DASHBOARD BAR ────────────────────────────────────────────────────────
-
 @Composable
 fun TopDashboardBar(
     state: RobotUiState,
@@ -73,7 +71,6 @@ fun TopDashboardBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        // Logo & Judul Kiri
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -106,7 +103,6 @@ fun TopDashboardBar(
             }
         }
 
-        // Status Pill Tengah
         Box(
             modifier = Modifier
                 .clip(RoundedCornerShape(20.dp))
@@ -118,7 +114,6 @@ fun TopDashboardBar(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                // Status 1: System Ready
                 val ready = !state.halt.blocksMovement
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -140,7 +135,6 @@ fun TopDashboardBar(
 
                 Text(text = "|", color = Color(0xFF334155), fontSize = 12.sp)
 
-                // Status 2: Connection
                 Text(
                     text = if (state.handDetected) "Connected" else "Waiting Hand",
                     color = if (state.handDetected) RobotColors.textPrimary else RobotColors.textSecondary,
@@ -149,7 +143,6 @@ fun TopDashboardBar(
 
                 Text(text = "|", color = Color(0xFF334155), fontSize = 12.sp)
 
-                // Status 3: Mode
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -164,7 +157,6 @@ fun TopDashboardBar(
             }
         }
 
-        // Tombol Aksi Kanan: Settings & Hamburger
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -196,8 +188,6 @@ fun TopDashboardBar(
     }
 }
 
-// ── LEFT COLUMN: KAMERA PREVIEW CARD ─────────────────────────────────────────
-
 @Composable
 fun KameraPreviewCard(
     state: RobotUiState,
@@ -212,7 +202,6 @@ fun KameraPreviewCard(
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        // Card Header
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -236,7 +225,6 @@ fun KameraPreviewCard(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // Video Preview Box
             Box(
                 modifier = Modifier
                     .weight(1.15f)
@@ -253,7 +241,6 @@ fun KameraPreviewCard(
                     modifier = Modifier.fillMaxSize(),
                 )
 
-                // Badge FPS Kamera
                 Box(
                     modifier = Modifier
                         .padding(6.dp)
@@ -271,13 +258,11 @@ fun KameraPreviewCard(
                 }
             }
 
-            // Hand Tracking Status Box
             Column(
                 modifier = Modifier.weight(0.85f),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                // Pill Tangan Terdeteksi
                 val detected = state.handDetected
                 Box(
                     modifier = Modifier
@@ -305,7 +290,6 @@ fun KameraPreviewCard(
                     }
                 }
 
-                // Ikon Tangan Vektor
                 HandSilhouetteIcon(
                     modifier = Modifier.size(32.dp),
                     color = if (detected) Color(0xFF00F5A0) else Color(0xFF475569),
@@ -325,7 +309,6 @@ fun KameraPreviewCard(
                     )
                 }
 
-                // Confidence Bar
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -355,12 +338,9 @@ fun KameraPreviewCard(
     }
 }
 
-// ── LEFT COLUMN: TELEMETRY CARD ──────────────────────────────────────────────
-
 @Composable
 fun TelemetryCard(
     state: RobotUiState,
-    // TODO(AUDIT_INCOMPLETE.md #6): tombol "Detail" tidak pernah diberi callback nyata oleh caller — no-op.
     onDetailClick: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
@@ -372,7 +352,6 @@ fun TelemetryCard(
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(7.dp),
     ) {
-        // Card Header + Detail button
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -521,8 +500,6 @@ private fun TelemetryItemRow(
     }
 }
 
-// ── LEFT COLUMN: TIPS CARD ───────────────────────────────────────────────────
-
 @Composable
 fun TipsCard(modifier: Modifier = Modifier) {
     Row(
@@ -545,8 +522,6 @@ fun TipsCard(modifier: Modifier = Modifier) {
     }
 }
 
-// ── CENTER COLUMN: ACTION & STATUS DECK ──────────────────────────────────────
-
 @Composable
 fun CenterActionDeck(
     state: RobotUiState,
@@ -564,7 +539,6 @@ fun CenterActionDeck(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // Sub-Card 1: AKSI SAAT INI
         Column(
             modifier = Modifier
                 .weight(1.1f)
@@ -608,7 +582,6 @@ fun CenterActionDeck(
                 }
             }
 
-            // Speed Bar
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -629,7 +602,6 @@ fun CenterActionDeck(
             }
         }
 
-        // Sub-Card 2: STATUS
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -646,7 +618,6 @@ fun CenterActionDeck(
                 fontWeight = FontWeight.Bold,
             )
 
-            // Status Badge
             val active = state.command.isMoving || state.command.isRotating
             val statusLabel = when {
                 state.latched -> state.halt.name
@@ -678,7 +649,6 @@ fun CenterActionDeck(
                 )
             }
 
-            // Speedometer Arc
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -701,7 +671,6 @@ fun CenterActionDeck(
             }
         }
 
-        // Sub-Card 3: EMERGENCY STOP BUTTON
         Box(
             modifier = Modifier
                 .weight(1.05f)
@@ -740,8 +709,6 @@ fun CenterActionDeck(
     }
 }
 
-// ── RIGHT COLUMN: PETA GESTUR GRID (6 KARTU) ─────────────────────────────────
-
 @Composable
 fun PetaGesturGrid(
     activeAction: RobotAction,
@@ -756,7 +723,6 @@ fun PetaGesturGrid(
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        // Header
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -775,7 +741,6 @@ fun PetaGesturGrid(
                 )
             }
 
-            // TODO(AUDIT_INCOMPLETE.md #6): tombol "Edit" belum punya aksi — clickable{} kosong.
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
@@ -798,13 +763,6 @@ fun PetaGesturGrid(
             }
         }
 
-        // TODO(AUDIT_INCOMPLETE.md #4): kartu di bawah ini pakai tap sekali (.clickable), hanya
-        // memanggil onManualActionPressed — tidak ada pasangan "released". Di ViewModel,
-        // manualAction yang tersimpan diprioritaskan di atas gestur kamera setiap tick sampai
-        // Emergency Stop/Reset ditekan, jadi satu tap mengunci override secara permanen.
-        // Perbaikan: ganti ke pola press-and-hold (lihat ManualControlPad.kt yang sudah benar
-        // tapi belum dipakai di sini) supaya onManualActionReleased() ikut terpanggil.
-        // Baris 1: 3 Kartu (IDLE, MAJU, MUNDUR)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -838,7 +796,6 @@ fun PetaGesturGrid(
             )
         }
 
-        // Baris 2: 3 Kartu (PUTAR KIRI, PUTAR KANAN, JONGKOK)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -875,7 +832,7 @@ fun PetaGesturGrid(
 }
 
 private fun gestureImageResFor(action: RobotAction): DrawableResource? = when (action) {
-    RobotAction.IDLE -> null // Menyusul: masih pakai HandGestureSilhouette (kepalan tangan)
+    RobotAction.IDLE -> null
     RobotAction.MOVE_FORWARD -> Res.drawable.ic_gesture_forward
     RobotAction.MOVE_BACKWARD -> Res.drawable.ic_gesture_backward
     RobotAction.ROTATE_LEFT -> Res.drawable.ic_gesture_rotate_left
@@ -907,7 +864,6 @@ private fun GestureCardItem(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        // Top row: Number badge
         Row(modifier = Modifier.fillMaxWidth()) {
             Box(
                 modifier = Modifier
@@ -925,7 +881,6 @@ private fun GestureCardItem(
             }
         }
 
-        // Gesture Illustration: foto tangan per jumlah jari (IDLE masih pakai vektor kepalan tangan sampai gambarnya tersedia)
         val gestureImage = gestureImageResFor(action)
         if (gestureImage != null) {
             Image(
@@ -941,7 +896,6 @@ private fun GestureCardItem(
                 modifier = Modifier.size(36.dp),
             )
         }
-        // Labels
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 text = label,
@@ -961,8 +915,6 @@ private fun GestureCardItem(
     }
 }
 
-// ── RIGHT COLUMN: GESTURE & HAND INFO CARD ───────────────────────────────────
-
 @Composable
 fun GestureAndHandInfoCard(
     state: RobotUiState,
@@ -976,7 +928,6 @@ fun GestureAndHandInfoCard(
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        // Header
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -995,7 +946,6 @@ fun GestureAndHandInfoCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            // Left: Green Glowing Hand Outline Box
             Box(
                 modifier = Modifier
                     .size(54.dp)
@@ -1007,7 +957,6 @@ fun GestureAndHandInfoCard(
                 HandSilhouetteIcon(modifier = Modifier.size(32.dp), color = Color(0xFF00F5A0))
             }
 
-            // Middle: Gesture name & Bars
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(3.dp),
@@ -1025,7 +974,6 @@ fun GestureAndHandInfoCard(
                     )
                 }
 
-                // Confidence
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -1045,7 +993,6 @@ fun GestureAndHandInfoCard(
                     modifier = Modifier.fillMaxWidth().height(4.dp),
                 )
 
-                // Stability
                 val stabilitySec = (state.stabilityMs / 1000f * 100).toInt() / 100f
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -1067,7 +1014,6 @@ fun GestureAndHandInfoCard(
                 )
             }
 
-            // Right: LOCKED Green Badge
             val locked = state.locked
             Box(
                 modifier = Modifier
@@ -1088,15 +1034,10 @@ fun GestureAndHandInfoCard(
     }
 }
 
-// ── RIGHT COLUMN: MODE & VIEW CARD ───────────────────────────────────────────
-
 @Composable
 fun ModeAndViewCard(
     state: RobotUiState,
     onToggleRenderMode: () -> Unit,
-    // TODO(AUDIT_INCOMPLETE.md #3): RobotControlScreen tidak pernah mengisi kedua callback ini,
-    // jadi defaultnya ({}) yang selalu jalan — toggle di bawah murni kosmetik, tidak pernah
-    // menyentuh SafetySignals.requireRobotLink (hardcoded false di RobotControlViewModel).
     onSelectSimulation: () -> Unit = {},
     onSelectRealRobot: () -> Unit = {},
     modifier: Modifier = Modifier,
@@ -1109,7 +1050,6 @@ fun ModeAndViewCard(
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        // Header
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -1123,9 +1063,6 @@ fun ModeAndViewCard(
             )
         }
 
-        // Row 1: Simulation vs Real Robot
-        // TODO(AUDIT_INCOMPLETE.md #3): isSimMode hanya state lokal Compose — tidak pernah
-        // dikirim ke ViewModel/RobotGraph, jadi pilihan ini tidak mengubah perilaku apa pun.
         var isSimMode by remember { mutableStateOf(true) }
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1153,7 +1090,6 @@ fun ModeAndViewCard(
             )
         }
 
-        // Row 2: 2D View vs 3D View
         val is3D = state.renderMode == RobotRenderMode.THREE_D
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1213,9 +1149,6 @@ private fun ModeTogglePill(
     }
 }
 
-// ── BOTTOM NAVIGATION DOCK ───────────────────────────────────────────────────
-
-/** Satu tab di [BottomNavigationDock]: pill biru saat aktif, teks abu-abu polos saat tidak. */
 @Composable
 private fun DockTab(
     label: String,
@@ -1272,12 +1205,10 @@ fun BottomNavigationDock(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        // Tab Navigasi Kiri & Tengah
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            // Home — route nyata (Route.RobotControl)
             DockTab(
                 label = "Home",
                 isActive = currentTab == "Home",
@@ -1285,7 +1216,6 @@ fun BottomNavigationDock(
                 icon = { color -> HomeNavIcon(modifier = Modifier.size(15.dp), color = color) },
             )
 
-            // Calibration — bukan route, memicu wizard kalibrasi langsung di ViewModel
             DockTab(
                 label = "Calibration",
                 isActive = currentTab == "Calibration",
@@ -1293,10 +1223,6 @@ fun BottomNavigationDock(
                 icon = { color -> CrosshairNavIcon(modifier = Modifier.size(15.dp), color = color) },
             )
 
-            // TODO(AUDIT_INCOMPLETE.md #7): Record/Replay masih tanpa fitur/backing logic
-            // sama sekali — dibiarkan tanpa state aktif sampai fitur aslinya dibangun.
-
-            // Record
             Row(
                 modifier = Modifier
                     .clickable { onTabSelect("Record") }
@@ -1313,7 +1239,6 @@ fun BottomNavigationDock(
                 Text(text = "Record", color = RobotColors.textSecondary, fontSize = 12.sp)
             }
 
-            // Replay
             Row(
                 modifier = Modifier
                     .clickable { onTabSelect("Replay") }
@@ -1325,7 +1250,6 @@ fun BottomNavigationDock(
                 Text(text = "Replay", color = RobotColors.textSecondary, fontSize = 12.sp)
             }
 
-            // Settings — route nyata (Route.Settings)
             DockTab(
                 label = "Settings",
                 isActive = currentTab == "Settings",
@@ -1334,7 +1258,6 @@ fun BottomNavigationDock(
             )
         }
 
-        // Status Robot Kanan
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1357,8 +1280,6 @@ fun BottomNavigationDock(
     }
 }
 
-// ── REUSABLE UI HELPERS ──────────────────────────────────────────────────────
-
 @Composable
 fun MiniProgressBar(
     progress: Float,
@@ -1380,15 +1301,12 @@ fun MiniProgressBar(
     }
 }
 
-// ── STANDALONE CANVAS VECTOR ICONS ───────────────────────────────────────────
-
 @Composable
 fun RobotLogoIcon(modifier: Modifier = Modifier, color: Color = Color(0xFFFA541C)) {
     Canvas(modifier = modifier) {
         val w = size.width
         val h = size.height
 
-        // Ear pods on sides
         drawRoundRect(
             color = Color(0xFF383E4B),
             topLeft = Offset(w * 0.04f, h * 0.36f),
@@ -1402,7 +1320,6 @@ fun RobotLogoIcon(modifier: Modifier = Modifier, color: Color = Color(0xFFFA541C
             cornerRadius = androidx.compose.ui.geometry.CornerRadius(2f, 2f),
         )
 
-        // Rounded Box Head (Orange)
         drawRoundRect(
             color = color,
             topLeft = Offset(w * 0.12f, h * 0.22f),
@@ -1410,7 +1327,6 @@ fun RobotLogoIcon(modifier: Modifier = Modifier, color: Color = Color(0xFFFA541C
             cornerRadius = androidx.compose.ui.geometry.CornerRadius(w * 0.12f, h * 0.12f),
         )
 
-        // Left Eye (Cyan with dark socket)
         drawRoundRect(
             color = Color(0xFF141820),
             topLeft = Offset(w * 0.24f, h * 0.34f),
@@ -1424,7 +1340,6 @@ fun RobotLogoIcon(modifier: Modifier = Modifier, color: Color = Color(0xFFFA541C
             cornerRadius = androidx.compose.ui.geometry.CornerRadius(2.5f, 2.5f),
         )
 
-        // Right Eye (Cyan with dark socket)
         drawRoundRect(
             color = Color(0xFF141820),
             topLeft = Offset(w * 0.54f, h * 0.34f),
@@ -1619,10 +1534,8 @@ fun GamepadIcon(modifier: Modifier = Modifier, color: Color = Color.White) {
             cornerRadius = androidx.compose.ui.geometry.CornerRadius(w * 0.15f, h * 0.15f),
             style = Stroke(width = 1.5f),
         )
-        // D-pad cross
         drawLine(color = color, start = Offset(w * 0.28f, h * 0.5f), end = Offset(w * 0.40f, h * 0.5f), strokeWidth = 1.5f)
         drawLine(color = color, start = Offset(w * 0.34f, h * 0.42f), end = Offset(w * 0.34f, h * 0.58f), strokeWidth = 1.5f)
-        // Buttons
         drawCircle(color = color, radius = 1.5f, center = Offset(w * 0.65f, h * 0.45f))
         drawCircle(color = color, radius = 1.5f, center = Offset(w * 0.72f, h * 0.55f))
     }
@@ -1645,7 +1558,6 @@ fun Cube3dIcon(modifier: Modifier = Modifier, color: Color = Color.White) {
         val w = size.width
         val h = size.height
         val c = Offset(w / 2f, h / 2f)
-        // Iso cube outline
         val p1 = Offset(c.x, h * 0.15f)
         val p2 = Offset(w * 0.85f, h * 0.35f)
         val p3 = Offset(w * 0.85f, h * 0.75f)
@@ -1722,18 +1634,17 @@ fun HandSilhouetteIcon(modifier: Modifier = Modifier, color: Color = Color.White
     Canvas(modifier = modifier) {
         val w = size.width
         val h = size.height
-        // Palm + 5 fingers stylized outline
         val path = Path().apply {
             moveTo(w * 0.28f, h * 0.85f)
-            lineTo(w * 0.20f, h * 0.55f) // Thumb
+            lineTo(w * 0.20f, h * 0.55f)
             lineTo(w * 0.35f, h * 0.45f)
-            lineTo(w * 0.38f, h * 0.15f) // Index
+            lineTo(w * 0.38f, h * 0.15f)
             lineTo(w * 0.46f, h * 0.15f)
-            lineTo(w * 0.50f, h * 0.10f) // Middle
+            lineTo(w * 0.50f, h * 0.10f)
             lineTo(w * 0.58f, h * 0.10f)
-            lineTo(w * 0.62f, h * 0.18f) // Ring
+            lineTo(w * 0.62f, h * 0.18f)
             lineTo(w * 0.70f, h * 0.18f)
-            lineTo(w * 0.74f, h * 0.32f) // Pinky
+            lineTo(w * 0.74f, h * 0.32f)
             lineTo(w * 0.82f, h * 0.32f)
             lineTo(w * 0.80f, h * 0.65f)
             lineTo(w * 0.70f, h * 0.85f)
@@ -1750,7 +1661,6 @@ fun ActionDirectionIcon(action: RobotAction, color: Color, modifier: Modifier = 
         val h = size.height
         when (action) {
             RobotAction.MOVE_FORWARD -> {
-                // Arrow UP
                 val path = Path().apply {
                     moveTo(w * 0.5f, h * 0.15f)
                     lineTo(w * 0.82f, h * 0.52f)
@@ -1764,7 +1674,6 @@ fun ActionDirectionIcon(action: RobotAction, color: Color, modifier: Modifier = 
                 drawPath(path, color = color)
             }
             RobotAction.MOVE_BACKWARD -> {
-                // Arrow DOWN
                 val path = Path().apply {
                     moveTo(w * 0.5f, h * 0.85f)
                     lineTo(w * 0.82f, h * 0.48f)
@@ -1778,7 +1687,6 @@ fun ActionDirectionIcon(action: RobotAction, color: Color, modifier: Modifier = 
                 drawPath(path, color = color)
             }
             RobotAction.ROTATE_LEFT -> {
-                // Curved Arrow LEFT
                 drawArc(
                     color = color,
                     startAngle = 180f,
@@ -1797,7 +1705,6 @@ fun ActionDirectionIcon(action: RobotAction, color: Color, modifier: Modifier = 
                 drawPath(arrow, color = color)
             }
             RobotAction.ROTATE_RIGHT -> {
-                // Curved Arrow RIGHT
                 drawArc(
                     color = color,
                     startAngle = 180f,
@@ -1816,7 +1723,6 @@ fun ActionDirectionIcon(action: RobotAction, color: Color, modifier: Modifier = 
                 drawPath(arrow, color = color)
             }
             RobotAction.CROUCH -> {
-                // Arrow Down to floor bar
                 drawLine(color = color, start = Offset(w * 0.15f, h * 0.88f), end = Offset(w * 0.85f, h * 0.88f), strokeWidth = 3f)
                 val path = Path().apply {
                     moveTo(w * 0.5f, h * 0.75f)
@@ -1827,7 +1733,6 @@ fun ActionDirectionIcon(action: RobotAction, color: Color, modifier: Modifier = 
                 drawPath(path, color = color)
             }
             RobotAction.IDLE -> {
-                // Fist outline
                 drawRoundRect(
                     color = color,
                     topLeft = Offset(w * 0.2f, h * 0.25f),
@@ -1846,7 +1751,6 @@ fun HandGestureSilhouette(action: RobotAction, color: Color, modifier: Modifier 
         val h = size.height
         when (action) {
             RobotAction.IDLE -> {
-                // 1: Kepalan tangan (Fist)
                 val path = Path().apply {
                     moveTo(w * 0.3f, h * 0.85f)
                     lineTo(w * 0.3f, h * 0.45f)
@@ -1856,23 +1760,21 @@ fun HandGestureSilhouette(action: RobotAction, color: Color, modifier: Modifier 
                     close()
                 }
                 drawPath(path, color = color)
-                // Finger roll lines
                 drawLine(color = Color.Black.copy(alpha = 0.3f), start = Offset(w * 0.35f, h * 0.45f), end = Offset(w * 0.70f, h * 0.45f), strokeWidth = 2f)
                 drawLine(color = Color.Black.copy(alpha = 0.3f), start = Offset(w * 0.35f, h * 0.60f), end = Offset(w * 0.70f, h * 0.60f), strokeWidth = 2f)
             }
             RobotAction.MOVE_FORWARD -> {
-                // 2: Telapak terbuka (Open Palm facing forward)
                 val path = Path().apply {
                     moveTo(w * 0.28f, h * 0.90f)
-                    lineTo(w * 0.18f, h * 0.60f) // Thumb
+                    lineTo(w * 0.18f, h * 0.60f)
                     lineTo(w * 0.32f, h * 0.48f)
-                    lineTo(w * 0.35f, h * 0.15f) // Index
+                    lineTo(w * 0.35f, h * 0.15f)
                     lineTo(w * 0.44f, h * 0.15f)
-                    lineTo(w * 0.48f, h * 0.08f) // Middle
+                    lineTo(w * 0.48f, h * 0.08f)
                     lineTo(w * 0.56f, h * 0.08f)
-                    lineTo(w * 0.60f, h * 0.18f) // Ring
+                    lineTo(w * 0.60f, h * 0.18f)
                     lineTo(w * 0.68f, h * 0.18f)
-                    lineTo(w * 0.72f, h * 0.32f) // Pinky
+                    lineTo(w * 0.72f, h * 0.32f)
                     lineTo(w * 0.80f, h * 0.32f)
                     lineTo(w * 0.78f, h * 0.68f)
                     lineTo(w * 0.68f, h * 0.90f)
@@ -1881,13 +1783,12 @@ fun HandGestureSilhouette(action: RobotAction, color: Color, modifier: Modifier 
                 drawPath(path, color = color)
             }
             RobotAction.MOVE_BACKWARD -> {
-                // 3: Telunjuk ke bawah (Index pointing downward)
                 val path = Path().apply {
                     moveTo(w * 0.3f, h * 0.15f)
                     lineTo(w * 0.7f, h * 0.15f)
                     lineTo(w * 0.7f, h * 0.55f)
                     lineTo(w * 0.55f, h * 0.55f)
-                    lineTo(w * 0.55f, h * 0.92f) // Pointing finger tip
+                    lineTo(w * 0.55f, h * 0.92f)
                     lineTo(w * 0.42f, h * 0.92f)
                     lineTo(w * 0.42f, h * 0.55f)
                     lineTo(w * 0.3f, h * 0.55f)
@@ -1896,15 +1797,14 @@ fun HandGestureSilhouette(action: RobotAction, color: Color, modifier: Modifier 
                 drawPath(path, color = color)
             }
             RobotAction.ROTATE_LEFT -> {
-                // 4: V-sign tilted left
                 val path = Path().apply {
                     moveTo(w * 0.32f, h * 0.90f)
                     lineTo(w * 0.70f, h * 0.90f)
                     lineTo(w * 0.70f, h * 0.55f)
-                    lineTo(w * 0.65f, h * 0.15f) // Middle finger
+                    lineTo(w * 0.65f, h * 0.15f)
                     lineTo(w * 0.52f, h * 0.15f)
                     lineTo(w * 0.48f, h * 0.42f)
-                    lineTo(w * 0.30f, h * 0.18f) // Index finger tilted left
+                    lineTo(w * 0.30f, h * 0.18f)
                     lineTo(w * 0.20f, h * 0.24f)
                     lineTo(w * 0.32f, h * 0.55f)
                     close()
@@ -1912,15 +1812,14 @@ fun HandGestureSilhouette(action: RobotAction, color: Color, modifier: Modifier 
                 drawPath(path, color = color)
             }
             RobotAction.ROTATE_RIGHT -> {
-                // 5: V-sign tilted right
                 val path = Path().apply {
                     moveTo(w * 0.30f, h * 0.90f)
                     lineTo(w * 0.68f, h * 0.90f)
                     lineTo(w * 0.68f, h * 0.55f)
-                    lineTo(w * 0.80f, h * 0.24f) // Index finger tilted right
+                    lineTo(w * 0.80f, h * 0.24f)
                     lineTo(w * 0.70f, h * 0.18f)
                     lineTo(w * 0.52f, h * 0.42f)
-                    lineTo(w * 0.48f, h * 0.15f) // Middle finger
+                    lineTo(w * 0.48f, h * 0.15f)
                     lineTo(w * 0.35f, h * 0.15f)
                     lineTo(w * 0.30f, h * 0.55f)
                     close()
@@ -1928,7 +1827,6 @@ fun HandGestureSilhouette(action: RobotAction, color: Color, modifier: Modifier 
                 drawPath(path, color = color)
             }
             RobotAction.CROUCH -> {
-                // 6: Telapak ke bawah (Palm pushing down)
                 val path = Path().apply {
                     moveTo(w * 0.15f, h * 0.35f)
                     lineTo(w * 0.85f, h * 0.35f)

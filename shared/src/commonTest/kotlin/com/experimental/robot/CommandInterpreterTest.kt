@@ -33,7 +33,6 @@ class CommandInterpreterTest {
         action = action,
     )
 
-    /** Tangan jauh di atas pusat: keluar dead zone, mendekati kecepatan penuh. */
     private val far = HandPoint(x = 0.5f, y = 0.10f)
     private val center = HandPoint(x = 0.5f, y = 0.5f)
 
@@ -68,7 +67,6 @@ class CommandInterpreterTest {
         assertEquals(0f, still.speed, "tangan di dead zone: tidak bergerak walau gestur MAJU")
     }
 
-    /** Inti dari jalur kecepatan: perubahan dibatasi, tidak melompat dalam satu tick. */
     @Test
     fun kecepatan_tidak_melompat_dalam_satu_tick() {
         val interpreter = interpreter()
@@ -115,7 +113,6 @@ class CommandInterpreterTest {
         assertEquals(Direction.NONE, left.direction, "rotasi bukan arah gerak")
     }
 
-    /** Putar punya arah dari gesturnya sendiri, jadi dead zone tidak boleh mematikannya. */
     @Test
     fun putar_tetap_berjalan_walau_tangan_di_dead_zone() {
         val command = settle(interpreter(), active(RobotAction.ROTATE_LEFT), center)

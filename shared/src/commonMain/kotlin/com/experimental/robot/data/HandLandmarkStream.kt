@@ -11,13 +11,6 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 
-/**
- * Jembatan antara detektor spesifik platform (MediaPipe di Android) dan layer shared.
- *
- * Layer platform hanya memanggil [publish] / [publishStatus]; ViewModel cukup
- * mengonsumsi [handFrames] sehingga logika gestur tetap 100% di commonMain.
- * Frame lama dibuang bila konsumen tertinggal, agar kontrol selalu real time.
- */
 class HandLandmarkStream(
     private val smoother: LandmarkSmoother = LandmarkSmoother(alpha = 0.55f),
 ) : HandTrackingRepository {
@@ -38,7 +31,6 @@ class HandLandmarkStream(
 
     override val cameraFps: StateFlow<Int> = _cameraFps.asStateFlow()
 
-    /** Dipanggil dari thread analisis kamera; non-blocking. */
     fun publish(frame: HandFrame?) {
         _frames.tryEmit(frame)
     }
@@ -47,7 +39,6 @@ class HandLandmarkStream(
         _status.value = status
     }
 
-    /** Dipanggil layer kamera setiap kali jendela pengukuran selesai. */
     fun publishCameraFps(fps: Int) {
         _cameraFps.value = fps
     }

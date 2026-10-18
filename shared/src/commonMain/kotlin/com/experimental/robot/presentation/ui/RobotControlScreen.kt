@@ -39,18 +39,6 @@ import com.experimental.robot.presentation.viewmodel.RobotControlViewModel
 import com.experimental.robot.presentation.viewmodel.RobotRenderMode
 import com.experimental.robot.presentation.viewmodel.RobotUiState
 
-/**
- * Layar Utama Gesture Robot Controller: Desain Sci-Fi Cyber Dashboard.
- *
- * Mengadopsi arsitektur 3-Kolom yang identik dengan desain referensi:
- * - Header: Logo, Status Pill (System Ready, Connected, Sim Mode), Actions
- * - Kolom Kiri: Kamera Preview Card, Telemetry Card, Tips Card
- * - Kolom Tengah: Panggung 3D Robot XR-07 dengan Platform Hologram & Action/Status Deck
- * - Kolom Kanan: Peta Gestur 6 Kartu, Gesture Info Card, Mode & View Switcher
- *
- * Bottom navigation dock kini dipasang di [com.experimental.navigation.AppNavigation],
- * bukan di sini, supaya tetap tampil konsisten lintas route (Home, Settings, dst).
- */
 @Preview(device = "spec:width=1280dp,height=800dp,dpi=240")
 @Composable
 fun RobotControlScreen(
@@ -69,17 +57,13 @@ fun RobotControlScreen(
         val isWideScreen = maxWidth >= 860.dp
 
         Column(modifier = Modifier.fillMaxSize()) {
-            // 1. Top Dashboard Header Bar
-            // TODO(AUDIT_INCOMPLETE.md #6): ikon Menu masih belum ada aksi nyata di baliknya.
             TopDashboardBar(
                 state = state,
                 onSettingsClick = onNavigateToSettings,
-                onMenuClick = { /* Drawer/Menu action */ },
+                onMenuClick = {  },
             )
 
-            // 2. Area Konten Utama
             if (isWideScreen) {
-                // Tata Letak Landscape / Tablet Widescreen (3 Kolom Sesuai Desain Target)
                 Row(
                     modifier = Modifier
                         .weight(1f)
@@ -87,7 +71,6 @@ fun RobotControlScreen(
                         .padding(horizontal = 12.dp, vertical = 4.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    // KOLOM KIRI: Kamera Preview + Telemetri + Tips
                     Column(
                         modifier = Modifier
                             .width(280.dp)
@@ -106,14 +89,12 @@ fun RobotControlScreen(
                         TipsCard(modifier = Modifier.fillMaxWidth())
                     }
 
-                    // KOLOM TENGAH: Panggung Robot 3D + Action & Status Deck
                     Column(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight(),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        // Panggung Robot 3D / 2D
                         RobotStage(
                             state = state,
                             modifier = Modifier
@@ -124,25 +105,14 @@ fun RobotControlScreen(
                                 .border(1.dp, Color(0xFF162A48), RoundedCornerShape(16.dp)),
                         )
 
-                        // Deck Kontrol: Aksi Saat Ini + Status Kecepatan + Tombol Emergency Stop
-                        /*CenterActionDeck(
-                            state = state,
-                            onEmergencyStop = viewModel::onEmergencyStop,
-                            onReset = viewModel::resetRobot,
-                            modifier = Modifier.fillMaxWidth(),
-                        )*/
                     }
 
-                    // KOLOM KANAN: Peta Gestur + Gesture & Hand Info + Mode & View
                     Column(
                         modifier = Modifier
                             .width(300.dp)
                             .fillMaxHeight(),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        // TODO(AUDIT_INCOMPLETE.md #4): hanya onManualActionPressed yang dipanggil;
-                        // viewModel.onManualActionReleased() tidak pernah terpanggil dari sini,
-                        // jadi satu tap mengunci override manual sampai Emergency Stop/Reset.
                         PetaGesturGrid(
                             activeAction = state.stableAction,
                             onGestureClick = { action ->
@@ -154,8 +124,6 @@ fun RobotControlScreen(
                             state = state,
                             modifier = Modifier.fillMaxWidth(),
                         )
-                        // TODO(AUDIT_INCOMPLETE.md #3): onSelectSimulation/onSelectRealRobot tidak
-                        // diisi di sini — pill "Simulation/Real Robot" jadi murni kosmetik.
                         ModeAndViewCard(
                             state = state,
                             onToggleRenderMode = viewModel::toggleRenderMode,
@@ -164,7 +132,6 @@ fun RobotControlScreen(
                     }
                 }
             } else {
-                // Tata Letak Responsif untuk Layar Portrait / Sempit (Vertically Scrollable)
                 Column(
                     modifier = Modifier
                         .weight(1f)
@@ -196,8 +163,6 @@ fun RobotControlScreen(
                         modifier = Modifier.fillMaxWidth(),
                     )
 
-                    // TODO(AUDIT_INCOMPLETE.md #4): sama seperti versi wide-screen di atas — tap
-                    // sekali mengunci override manual karena onManualActionReleased() tak dipanggil.
                     PetaGesturGrid(
                         activeAction = state.stableAction,
                         onGestureClick = { action -> viewModel.onManualActionPressed(action) },
@@ -214,8 +179,6 @@ fun RobotControlScreen(
                         modifier = Modifier.fillMaxWidth(),
                     )
 
-                    // TODO(AUDIT_INCOMPLETE.md #3): sama seperti versi wide-screen — pill
-                    // "Simulation/Real Robot" tidak tersambung ke ViewModel, murni kosmetik.
                     ModeAndViewCard(
                         state = state,
                         onToggleRenderMode = viewModel::toggleRenderMode,
@@ -227,7 +190,6 @@ fun RobotControlScreen(
             }
         }
 
-        // 4. Alert Banner saat Kunci Darurat / Safety Lock Aktif
         if (state.latched) {
             Box(
                 modifier = Modifier
@@ -276,7 +238,6 @@ fun RobotControlScreen(
             }
         }
 
-        // 5. Modal Overlay Kalibrasi saat Wizard Berjalan
         state.calibration?.let { calibration ->
             Box(
                 modifier = Modifier
@@ -294,10 +255,8 @@ fun RobotControlScreen(
     }
 }
 
-/** Panggung robot: memilih renderer 3D atau siluet 2D sesuai mode. */
 @Composable
 private fun RobotStage(state: RobotUiState, modifier: Modifier = Modifier) {
-    // Gunakan 2D Canvas di Preview untuk menghindari UnsatisfiedLinkError dari Filament
     val effectiveMode = if (LocalInspectionMode.current) RobotRenderMode.THREE_D else state.renderMode
 
     when (effectiveMode) {

@@ -1,19 +1,11 @@
 package com.experimental.robot.domain.model
 
-/**
- * Satu titik landmark tangan dalam koordinat ternormalisasi MediaPipe.
- *
- * x: 0.0 (kiri frame) .. 1.0 (kanan frame)
- * y: 0.0 (atas frame) .. 1.0 (bawah frame)
- * z: kedalaman relatif terhadap pergelangan (negatif = lebih dekat kamera)
- */
 data class HandPoint(
     val x: Float,
     val y: Float,
     val z: Float = 0f,
 )
 
-/** Indeks 21 landmark tangan sesuai spesifikasi MediaPipe Hand Landmarker. */
 object HandLandmarkIndex {
     const val WRIST = 0
 
@@ -44,7 +36,6 @@ object HandLandmarkIndex {
 
     const val TOTAL = 21
 
-    /** Pasangan titik untuk menggambar kerangka tangan di overlay. */
     val CONNECTIONS: List<Pair<Int, Int>> = listOf(
         WRIST to THUMB_CMC, THUMB_CMC to THUMB_MCP, THUMB_MCP to THUMB_IP, THUMB_IP to THUMB_TIP,
         WRIST to INDEX_MCP, INDEX_MCP to INDEX_PIP, INDEX_PIP to INDEX_DIP, INDEX_DIP to INDEX_TIP,

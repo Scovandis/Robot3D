@@ -32,7 +32,6 @@ class Render3dTest {
 
     @Test
     fun komposisi_matriks_menerapkan_operan_kanan_lebih_dulu() {
-        // Geser dulu ke (1,0,0), baru diputar 90 derajat -> (0,0,-1).
         val transform = Mat4.rotationY(90f) * Mat4.translation(1f, 0f, 0f)
         val result = transform.transform(Vec3.ZERO)
         assertClose(0f, result.x)
@@ -41,7 +40,6 @@ class Render3dTest {
 
     @Test
     fun target_kamera_selalu_jatuh_di_pusat_layar() {
-        // Berlaku untuk kombinasi azimut/pitch apa pun, bukan hanya kamera tegak.
         listOf(
             Camera(),
             Camera(azimuthDegrees = 0f, pitchDegrees = 0f),
@@ -79,7 +77,6 @@ class Render3dTest {
             val corners = face.indices.map { box.vertices[it] }
             val normal = (corners[1] - corners[0]) cross (corners[2] - corners[1])
             val centroid = corners.fold(Vec3.ZERO) { acc, v -> acc + v } * (1f / corners.size)
-            // Untuk balok berpusat di titik asal, normal luar harus searah dengan centroid.
             assertTrue(
                 (normal dot centroid) > 0f,
                 "winding sisi tidak konsisten ke luar: ${face.indices.toList()}",
@@ -105,7 +102,6 @@ class Render3dTest {
     @Test
     fun bola_memiliki_jumlah_sisi_sesuai_segmentasi() {
         val sphere = Mesh.sphere(radius = 1f, color = Color.White, latSegments = 4, lonSegments = 6)
-        // 2 kutub (kipas 6 segitiga tiap kutub) + (4-2) pita tengah x 6 quad.
         assertEquals(6 + 6 + 2 * 6, sphere.faces.size)
     }
 
@@ -114,7 +110,6 @@ class Render3dTest {
         val triangle = listOf(-0.5f to -0.4f, 0.5f to -0.4f, 0f to 0.6f)
         val badge = Mesh.extrudedPolygon(triangle, depth = 0.1f, color = Color.White)
 
-        // 1 depan + 1 belakang + 3 samping = 5 sisi untuk poligon 3 titik.
         assertEquals(5, badge.faces.size)
 
         badge.faces.forEach { face ->
@@ -145,7 +140,6 @@ class Render3dTest {
         val turnedWidth = turned.vertices.maxOf { it.x } - turned.vertices.minOf { it.x }
         val turnedDepth = turned.vertices.maxOf { it.z } - turned.vertices.minOf { it.z }
 
-        // Setelah diputar 90 derajat, lebar bahu berpindah menjadi kedalaman.
         assertTrue(turnedWidth < idleWidth, "lebar seharusnya menyusut saat menyamping")
         assertClose(idleWidth, turnedDepth, tolerance = 0.01f)
     }

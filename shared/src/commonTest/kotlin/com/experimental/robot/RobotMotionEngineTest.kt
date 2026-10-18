@@ -71,15 +71,12 @@ class RobotMotionEngineTest {
         assertTrue(jump.positionZ <= config.forwardSpeed * 0.1f + 0.001f)
     }
 
-    // ── Normalisasi rotasi ───────────────────────────────────────────────────
-
     @Test
     fun derajat_dibungkus_ke_rentang_minus_180_sampai_180() {
         assertEquals(0f, RobotMotionEngine.normalizeDegrees(0f))
         assertEquals(90f, RobotMotionEngine.normalizeDegrees(90f))
         assertEquals(-90f, RobotMotionEngine.normalizeDegrees(270f))
         assertEquals(0f, RobotMotionEngine.normalizeDegrees(360f))
-        // Angka yang sebelumnya bisa muncul di telemetri.
         assertEquals(-125f, RobotMotionEngine.normalizeDegrees(-485f), 0.001f)
     }
 
@@ -93,8 +90,6 @@ class RobotMotionEngineTest {
             "rotasi setelah beberapa putaran penuh: ${state.rotationY}",
         )
     }
-
-    // ── Jalur berbasis RobotCommand ──────────────────────────────────────────
 
     private fun runCommand(command: RobotCommand, ticks: Int, dt: Float = 0.016f): RobotState {
         var state = RobotState()

@@ -15,11 +15,6 @@ import androidx.compose.ui.unit.sp
 import com.experimental.robot.data.HandLandmarkStream
 import com.experimental.robot.data.TrackerStatus
 
-/**
- * iOS belum memiliki binding AVFoundation + MediaPipe pada build ini.
- * Status `Unsupported` membuat layar otomatis menampilkan kontrol manual,
- * sehingga layer domain & animasi tetap bisa diuji di iOS.
- */
 @Composable
 actual fun CameraFeed(
     stream: HandLandmarkStream,

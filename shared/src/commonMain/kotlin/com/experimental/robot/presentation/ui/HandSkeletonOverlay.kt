@@ -9,12 +9,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import com.experimental.robot.domain.model.HandLandmarkIndex
 import com.experimental.robot.domain.model.HandPoint
 
-/**
- * Overlay kerangka tangan di atas preview kamera.
- *
- * Landmark ternormalisasi (0..1) dipetakan langsung ke ukuran canvas, dan garis
- * horizontal ambang JONGKOK digambar sebagai bantuan kalibrasi.
- */
 @Composable
 fun HandSkeletonOverlay(
     landmarks: List<HandPoint>,
@@ -23,7 +17,6 @@ fun HandSkeletonOverlay(
     modifier: Modifier = Modifier,
 ) {
     Canvas(modifier = modifier) {
-        // Ambang JONGKOK.
         val thresholdY = size.height * crouchThresholdY
         drawLine(
             color = Color(0xFFF87171).copy(alpha = 0.5f),
@@ -58,7 +51,6 @@ fun HandSkeletonOverlay(
             )
         }
 
-        // Tandai pergelangan sebagai titik acuan perhitungan.
         drawCircle(color = Color(0xFFFBBF24), radius = 9f, center = point(HandLandmarkIndex.WRIST))
     }
 }

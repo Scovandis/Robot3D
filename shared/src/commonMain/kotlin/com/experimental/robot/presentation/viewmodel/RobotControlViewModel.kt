@@ -37,21 +37,6 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.time.TimeSource
 
-/**
- * ViewModel MVVM: menyatukan persepsi, keputusan, dan safety menjadi satu [RobotUiState].
- *
- * Ada dua clock yang berjalan terpisah, dan pemisahan itu disengaja:
- *
- * - **Jalur persepsi** ([onHandFrame]) berdenyut mengikuti FPS kamera. Tugasnya hanya
- *   mengubah frame menjadi [PerceptionSnapshot]; ia tidak memutuskan apa pun.
- * - **Loop kendali** ([startControlLoop]) berdenyut tetap 60 FPS. Di sinilah state machine,
- *   interpreter, safety, dan motion engine dijalankan.
- *
- * Kenapa keputusan tidak diambil di callback kamera: kalau kamera berhenti mengirim frame,
- * tidak akan ada yang pernah menyimpulkan bahwa tangan hilang - dan robot terus bergerak
- * dengan perintah terakhirnya. Loop kendali yang berdiri sendiri membuat tangan yang keluar
- * dari frame dan kamera yang macet tertangani mekanisme yang sama.
- */
 class RobotControlViewModel(
     private val repository: HandTrackingRepository,
     private val classifier: GestureClassifier = HandGestureClassifier(),
@@ -67,15 +52,6 @@ class RobotControlViewModel(
     private val _uiState = MutableStateFlow(RobotUiState())
     val uiState: StateFlow<RobotUiState> = _uiState.asStateFlow()
 
-    /**
-     * Profil kalibrasi aktif; diterapkan ke ambang batas lewat [RobotGraph].
-     *
-     * TODO(AUDIT_INCOMPLETE.md #2): "diterapkan lewat RobotGraph" ini belum benar terjadi —
-     * [finishCalibration] hanya menulis ke variabel lokal ini, tidak pernah menulis balik ke
-     * [RobotGraph.calibration] maupun membangun ulang [classifier]/[interpreter] yang sudah
-     * dikonstruksi dengan config lama. Hasil wizard kalibrasi saat ini tidak berefek sama sekali
-     * pada pipeline gestur yang sedang berjalan.
-     */
     var calibrationProfile: CalibrationProfile = CalibrationProfile.DEFAULT
         private set
 
@@ -86,19 +62,10 @@ class RobotControlViewModel(
     private val renderRate = FrameRateMeter()
     private val commandRate = FrameRateMeter()
 
-    /** Hasil persepsi terakhir; dibaca loop kendali, ditulis jalur kamera. */
     private var snapshot = PerceptionSnapshot()
 
-    /** Aksi dari pad manual; masuk ke pipeline yang sama, termasuk gerbang safety. */
     private var manualAction: RobotAction? = null
 
-    /**
-     * Permintaan emergency stop dari tombol, menunggu dikonsumsi loop kendali.
-     *
-     * Disimpan terpisah dari [snapshot] karena snapshot ditimpa setiap frame kamera:
-     * kalau penanda darurat ikut di sana, frame yang datang sebelum tick berikutnya
-     * bisa menghapusnya - dan tombol berhentinya tidak berfungsi.
-     */
     private var emergencyRequested: Boolean = false
 
     private var calibrationStep: CalibrationStep? = null
@@ -132,22 +99,10 @@ class RobotControlViewModel(
         }
     }
 
-    /**
-     * Titik masuk tunggal untuk setiap hasil deteksi 21 landmark.
-     *
-     * Hanya menghasilkan snapshot dan angka telemetri - tidak ada keputusan gerak di sini.
-     */
     fun onHandFrame(frame: HandFrame?) {
         try {
             onHandFrameUnsafe(frame)
         } catch (t: Throwable) {
-            // Frame ini dibuang, bukan dipakai. Tidak menyentuh [snapshot] di sini
-            // disengaja: [frameAtMs]-nya tetap dari frame baik terakhir, sehingga
-            // mekanisme hand-lost timeout di GestureStateMachine (lihat KDoc
-            // PerceptionSnapshot) otomatis mengambil alih kalau frame rusak terus
-            // berulang - persis seperti saat kamera macet total. Tanpa try-catch ini,
-            // satu frame cacat akan mematikan collector dan membuat seluruh app force
-            // close karena exception tak tertangani naik dari coroutine.
             println("RobotControlViewModel.onHandFrame gagal, frame dibuang: $t")
         }
     }
@@ -199,12 +154,6 @@ class RobotControlViewModel(
         }
     }
 
-    /**
-     * Loop kendali 60 FPS: state machine, interpreter, safety, lalu animasi.
-     *
-     * Urutannya tidak boleh ditukar - safety harus menjadi hal terakhir yang menyentuh
-     * perintah sebelum perintah itu dipakai.
-     */
     private fun startControlLoop() {
         viewModelScope.launch {
             var lastTick = nowMs()
@@ -222,12 +171,6 @@ class RobotControlViewModel(
         try {
             tickUnsafe(now, deltaSeconds)
         } catch (t: Throwable) {
-            // Loop kendali ini safety-critical (lihat KDoc kelas) - exception tak tertangani
-            // di sini akan naik dari coroutine viewModelScope dan force-close seluruh app,
-            // persis saat robot sedang bergerak. Daripada itu, kunci ke SAFETY_LOCK (setara
-            // emergency stop sistem) yang hanya bisa dibuka lewat resetRobot() - sama seperti
-            // pola isLatched lain di HaltMode - supaya pengguna sadar ada yang salah alih-alih
-            // robot diam-diam berhenti merespons atau app mati total.
             println("RobotControlViewModel.tick gagal, mengunci ke SAFETY_LOCK: $t")
             manualAction = null
             _uiState.update {
@@ -243,8 +186,6 @@ class RobotControlViewModel(
 
     private fun tickUnsafe(now: Long, deltaSeconds: Float) {
         val perception = manualAction?.let { action ->
-            // Pad manual meniru gestur yang sudah terkunci penuh, sehingga tetap
-            // melewati state machine dan gerbang safety seperti gestur asli.
             PerceptionSnapshot(
                 handDetected = true,
                 action = action,
@@ -273,10 +214,6 @@ class RobotControlViewModel(
             signals = SafetySignals(
                 confidence = perception.confidence,
                 detectionFps = _uiState.value.frameRates.detection,
-                // TODO(AUDIT_INCOMPLETE.md #3): hardcoded false — tidak ada jalur kode yang
-                // pernah mengubahnya jadi true, jadi gerbang link/baterai/timeout/obstacle di
-                // SafetyController selalu di-short-circuit ke RUNNING. Toggle "Real Robot" di UI
-                // tidak sampai ke sini.
                 requireRobotLink = false,
             ),
             nowMs = now,
@@ -299,53 +236,37 @@ class RobotControlViewModel(
         }
     }
 
-    /** Dipakai pad kontrol manual (desktop/iOS atau saat izin kamera ditolak). */
     fun onManualActionPressed(action: RobotAction) {
         manualAction = action
         _uiState.update { it.copy(manualOverride = true, stableAction = action) }
     }
 
-    // TODO(AUDIT_INCOMPLETE.md #4): fungsi ini tidak pernah dipanggil dari UI manapun
-    // (PetaGesturGrid hanya memanggil onManualActionPressed lewat .clickable tap-sekali).
-    // Akibatnya manualAction tidak pernah null lagi lewat jalur normal — override manual
-    // mengunci permanen sampai Emergency Stop/Reset. Sambungkan ke pola press-and-hold
-    // (bandingkan ManualControlPad.kt yang sudah punya onPress/tryAwaitRelease yang benar).
     fun onManualActionReleased() {
         manualAction = null
         _uiState.update { it.copy(manualOverride = false, stableAction = RobotAction.IDLE) }
     }
 
-    /** Emergency stop dari tombol; setara dengan gestur darurat yang ditahan penuh. */
     fun onEmergencyStop() {
         manualAction = null
         emergencyRequested = true
     }
 
-    /** Ganti visualisasi 3D <-> 2D. */
     fun toggleRenderMode() {
         _uiState.update { it.copy(renderMode = it.renderMode.toggled()) }
     }
 
-    /** Dekatkan kamera panggung 3D satu langkah (dibatasi [Camera.MIN_DISTANCE]). */
     fun zoomIn() {
         _uiState.update {
             it.copy(cameraDistance = (it.cameraDistance - Camera.ZOOM_STEP).coerceAtLeast(Camera.MIN_DISTANCE))
         }
     }
 
-    /** Jauhkan kamera panggung 3D satu langkah (dibatasi [Camera.MAX_DISTANCE]). */
     fun zoomOut() {
         _uiState.update {
             it.copy(cameraDistance = (it.cameraDistance + Camera.ZOOM_STEP).coerceAtMost(Camera.MAX_DISTANCE))
         }
     }
 
-    /**
-     * Melepas kunci darurat dan mengembalikan robot ke posisi awal.
-     *
-     * Satu-satunya jalan keluar dari [com.experimental.robot.domain.model.HaltMode.EMERGENCY_STOP]
-     * dan SAFETY_LOCK - keduanya sengaja tidak bisa pulih sendiri.
-     */
     fun resetRobot() {
         emergencyRequested = false
         stabilizer.reset()
@@ -369,8 +290,6 @@ class RobotControlViewModel(
         }
     }
 
-    // ── Kalibrasi ────────────────────────────────────────────────────────────
-
     fun startCalibration() {
         calibrationRecorder.reset()
         calibrationStep = CalibrationStep.CENTER
@@ -381,7 +300,6 @@ class RobotControlViewModel(
         }
     }
 
-    /** Lanjut ke langkah berikutnya; menyimpan profil begitu langkah terakhir selesai. */
     fun advanceCalibration() {
         val step = calibrationStep ?: return
         val next = step.next
@@ -393,10 +311,6 @@ class RobotControlViewModel(
         _uiState.update { it.copy(calibration = CalibrationUiState(step = next)) }
     }
 
-    // TODO(AUDIT_INCOMPLETE.md #2): hasil build() di sini hanya menimpa calibrationProfile lokal.
-    // Untuk benar-benar berefek, ini perlu ditulis balik ke RobotGraph.calibration DAN
-    // classifier/interpreter yang dipakai ViewModel perlu dibangun ulang dengan config baru —
-    // keduanya belum terjadi sama sekali di kode saat ini.
     fun finishCalibration() {
         calibrationProfile = calibrationRecorder.build(calibrationProfile)
         calibrationStep = null

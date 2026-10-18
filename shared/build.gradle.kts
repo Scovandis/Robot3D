@@ -18,14 +18,14 @@ kotlin {
             isStatic = true
         }
     }
-    
+
     jvm()
-    
+
     android {
        namespace = "com.experimental.shared"
        compileSdk = libs.versions.android.compileSdk.get().toInt()
        minSdk = libs.versions.android.minSdk.get().toInt()
-    
+
        compilerOptions {
            jvmTarget = JvmTarget.JVM_11
        }
@@ -41,13 +41,12 @@ kotlin {
            instrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
        }
     }
-    
+
     sourceSets {
         androidMain.dependencies {
             implementation(libs.compose.uiToolingPreview)
             implementation(libs.compose.uiTooling)
 
-            // Camera pipeline (CameraX) + MediaPipe Hand Landmarker
             implementation(libs.androidx.activity.compose)
             implementation(libs.androidx.camera.core)
             implementation(libs.androidx.camera.camera2)

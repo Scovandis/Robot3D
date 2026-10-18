@@ -1,24 +1,9 @@
-// TODO(AUDIT_INCOMPLETE.md #1): dead code — lihat catatan lengkap di SoftwareRenderer.kt
-// (package ini tidak dipanggil dari Composable produksi manapun, hanya dari test).
 package com.experimental.robot.presentation.render
 
 import androidx.compose.ui.graphics.Color
 
-/**
- * Parser Wavefront OBJ/MTL minimal untuk mengisi [Mesh] dari aset low-poly.
- *
- * Batasan yang disengaja (selaras dengan [SoftwareRenderer] yang flat-shading
- * tanpa tekstur/z-buffer):
- * - UV (`vt`) dan normal per-vertex (`vn`) dibaca tapi tidak dipakai; shading
- *   memakai normal per-sisi hasil cross product, sama seperti mesh prosedural.
- * - Warna hanya dari `Kd` di MTL per grup `usemtl`; tekstur (`map_Kd`) diabaikan.
- * - Baris `o`/`g`/`s`/komentar diabaikan; `mtllib` diabaikan (materialnya
- *   diteruskan terpisah lewat [materials] karena pembacaan file lintas
- *   platform ditangani pemanggil, bukan parser ini).
- */
 object ObjMeshLoader {
 
-    /** Hasil parse `.mtl`: nama material -> warna diffuse (Kd). */
     fun parseMaterials(mtlText: String): Map<String, Color> {
         val materials = mutableMapOf<String, Color>()
         var currentName: String? = null
@@ -41,15 +26,6 @@ object ObjMeshLoader {
         return materials
     }
 
-    /**
-     * Parse `.obj` menjadi [Mesh].
-     *
-     * @param materials nama material (dari `usemtl`) -> warna, biasanya hasil [parseMaterials].
-     * @param fallbackColor dipakai bila sisi tidak pernah diberi `usemtl`.
-     * @param scale faktor skala seragam, diterapkan sebelum [translate].
-     * @param translate pergeseran setelah skala, untuk menaruh pivot di lokasi yang diinginkan.
-     * @param emissiveMaterials nama material yang harus digambar tanpa shading (LED, panel).
-     */
     fun parse(
         objText: String,
         materials: Map<String, Color> = emptyMap(),
@@ -88,14 +64,12 @@ object ObjMeshLoader {
                     }
                 }
 
-                // "o", "g", "s", "mtllib", "vt", "vn" — tidak relevan untuk flat shading.
             }
         }
 
         return Mesh(vertices, faces)
     }
 
-    /** "12", "12/4", "12/4/7", "12//7" -> indeks 0-based; negatif = relatif dari akhir list. */
     private fun String.toObjVertexIndex(vertexCountSoFar: Int): Int? {
         val raw = substringBefore('/').toIntOrNull() ?: return null
         return if (raw < 0) vertexCountSoFar + raw else raw - 1

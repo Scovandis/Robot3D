@@ -8,30 +8,11 @@ import com.experimental.robot.domain.model.RobotAction
 import com.experimental.robot.domain.model.RobotCommand
 
 data class CommandInterpreterConfig(
-    /** Kecepatan rotasi pada magnitude penuh, derajat per detik. */
     val rotationDegreesPerSecond: Float = 90f,
-    /**
-     * Magnitude minimum untuk gestur putar. Putar sudah punya arah dari gesturnya
-     * sendiri, jadi tangan yang berada di dead zone tetap boleh memutar - pelan.
-     */
     val minRotationMagnitude: Float = 0.35f,
-    /** Magnitude yang dipakai bila tidak ada titik kontrol, mis. dari pad manual. */
     val fallbackMagnitude: Float = 0.7f,
 )
 
-/**
- * Menerjemahkan gestur yang sudah stabil menjadi [RobotCommand].
- *
- * Di sinilah gestur berhenti dan perintah dimulai. Aturannya:
- * - **arah** berasal dari gestur yang terkunci state machine,
- * - **kecepatan** berasal dari posisi tangan lewat [ControlSpace], lalu dihaluskan
- *   [SlewRateLimiter],
- * - fase [GesturePhase.COMMAND_RELEASE] dan setiap [com.experimental.robot.domain.model.HaltMode]
- *   selain RUNNING menargetkan kecepatan nol.
- *
- * Zona sumbu dari [ControlSpace] ikut dikembalikan untuk telemetri, tapi belum
- * menentukan arah - joystick penuh (arah murni dari posisi) masuk tahap lanjutan.
- */
 class CommandInterpreter(
     private val controlSpace: ControlSpace = ControlSpace(),
     private val speedLimiter: SlewRateLimiter = SlewRateLimiter(),

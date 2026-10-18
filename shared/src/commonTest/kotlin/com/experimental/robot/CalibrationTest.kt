@@ -33,10 +33,6 @@ class HandScaleNormalizerTest {
         assertEquals(0f, HandScaleNormalizer.handSpan(HandFrame.EMPTY))
     }
 
-    /**
-     * Inti dari normalisasi: tangan yang sama pada jarak berbeda dari kamera terlihat
-     * berbeda besar, tapi rasio antar landmarknya tetap.
-     */
     @Test
     fun rasio_tidak_berubah_saat_tangan_menjauh_dari_kamera() {
         val dekat = handAt(0.5f, 0.5f, span = 0.30f)
@@ -79,7 +75,6 @@ class CalibrationRecorderTest {
     fun pusat_diambil_dari_rata_rata_bukan_dari_satu_frame() {
         val recorder = recorder()
 
-        // Getaran tangan di sekitar 0.45: rata-ratanya harus tepat di tengah.
         recorder.record(CalibrationStep.CENTER, handAt(0.40f, 0.55f))
         recorder.record(CalibrationStep.CENTER, handAt(0.50f, 0.45f))
         recorder.record(CalibrationStep.CENTER, handAt(0.42f, 0.53f))
@@ -91,7 +86,6 @@ class CalibrationRecorderTest {
         assertEquals(0.50f, profile.neutralY, 0.01f)
     }
 
-    /** Recorder yang belum menerima sampel sama sekali tetap harus menghasilkan profil bawaan penuh. */
     @Test
     fun tidak_ada_sampel_sama_sekali_jatuh_ke_profil_bawaan() {
         val recorder = recorder()
@@ -132,7 +126,6 @@ class FrameRateMeterTest {
     fun mengukur_laju_setelah_jendela_selesai() {
         val meter = FrameRateMeter(windowMs = 500L)
 
-        // 30 tick berjarak 20 ms: satu jendela 500 ms berisi 25 tick -> 50 FPS.
         var fps = 0
         repeat(30) { index -> fps = meter.tick(index * 20L) }
 
@@ -143,7 +136,6 @@ class FrameRateMeterTest {
     fun laju_rendah_terbaca_rendah() {
         val meter = FrameRateMeter(windowMs = 500L)
 
-        // Satu frame tiap 80 ms -> sekitar 12 FPS, mirip gejala yang dilaporkan.
         var fps = 0
         repeat(14) { index -> fps = meter.tick(index * 80L) }
 

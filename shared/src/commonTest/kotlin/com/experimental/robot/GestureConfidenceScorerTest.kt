@@ -12,7 +12,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** Tangan sintetis dengan kendali eksplisit atas margin ekstensi tiap jari (termasuk jempol). */
 private class Hand(wristY: Float = 0.4f, wristX: Float = 0.5f) {
     private val points = MutableList(L.TOTAL) { HandPoint(wristX, wristY) }
     private val thumbRatio = GestureConfig().thumbExtensionRatio
@@ -21,10 +20,9 @@ private class Hand(wristY: Float = 0.4f, wristX: Float = 0.5f) {
         points[L.WRIST] = HandPoint(wristX, wristY)
         points[L.INDEX_MCP] = HandPoint(wristX - 0.06f, wristY - 0.10f)
         points[L.PINKY_MCP] = HandPoint(wristX + 0.06f, wristY - 0.10f)
-        thumb(margin = -0.08f) // Jempol tertutup secara tegas, kecuali di-override.
+        thumb(margin = -0.08f)
     }
 
-    /** @param margin selisih di luar ambang batas ekstensi; positif = terbuka, negatif = tertutup. */
     fun finger(pip: Int, tip: Int, margin: Float, offsetX: Float = 0f) = apply {
         val x = points[L.WRIST].x + offsetX
         val pipY = points[L.WRIST].y - 0.16f
@@ -39,7 +37,6 @@ private class Hand(wristY: Float = 0.4f, wristX: Float = 0.5f) {
         finger(L.PINKY_PIP, L.PINKY_TIP, margin, offsetX = 0.06f)
     }
 
-    /** @param margin selisih jarak tip-vs-IP*rasio terhadap pergelangan; positif = jempol terbuka. */
     fun thumb(margin: Float) = apply {
         val wrist = points[L.WRIST]
         val ipDistance = 0.08f
@@ -108,10 +105,6 @@ class GestureConfidenceScorerTest {
         assertEquals(ConfidenceTier.LOCKED, ConfidenceTier.of(score, config), "skor $score")
     }
 
-    /**
-     * Yang membedakan skor berbasis margin dari sekadar lolos/tidak: jempol yang persis
-     * di perbatasan ambang ekstensi tidak boleh membuat JONGKOK terkunci.
-     */
     @Test
     fun jempol_tepat_di_ambang_ekstensi_membuat_jongkok_tidak_yakin() {
         val hand = Hand().longFingers(margin = 0.08f).thumb(margin = 0.001f).build()
@@ -135,12 +128,6 @@ class GestureConfidenceScorerTest {
         assertTrue(skorRagu < skorTegas / 2f, "mata rantai terlemah: $skorRagu vs $skorTegas")
     }
 
-    /**
-     * Jempol tidak diperhitungkan untuk IDLE (lihat KDoc [GesturePattern]) - deteksi gestur
-     * darurat "kepalan + jempol" ditangani terpisah oleh `EmergencyGestureDetector`, bukan
-     * lewat skor IDLE ini. Yang harus tetap membuat IDLE tidak yakin adalah kombinasi 4 jari
-     * panjang yang tidak cocok pola IDLE manapun.
-     */
     @Test
     fun kombinasi_jari_panjang_yang_tidak_cocok_pola_manapun_tidak_yakin_sebagai_idle() {
         val hand = Hand()
@@ -155,7 +142,6 @@ class GestureConfidenceScorerTest {
         assertTrue(score < config.unknownCeiling, "kombinasi jari acak harus UNKNOWN untuk IDLE, dapat $score")
     }
 
-    /** Jempol yang salah baca tidak boleh menjatuhkan keyakinan MAJU/MUNDUR/PUTAR KIRI - lihat KDoc [GesturePattern]. */
     @Test
     fun jempol_yang_salah_baca_tidak_menurunkan_keyakinan_maju() {
         val hand = Hand()
@@ -163,7 +149,7 @@ class GestureConfidenceScorerTest {
             .finger(L.MIDDLE_PIP, L.MIDDLE_TIP, margin = -0.08f, offsetX = -0.02f)
             .finger(L.RING_PIP, L.RING_TIP, margin = -0.08f, offsetX = 0.02f)
             .finger(L.PINKY_PIP, L.PINKY_TIP, margin = -0.08f, offsetX = 0.06f)
-            .thumb(margin = 0.08f) // Jempol "terbuka" walau pengguna hanya bermaksud 1 jari.
+            .thumb(margin = 0.08f)
             .build()
 
         val score = scorer.score(hand, RobotAction.MOVE_FORWARD)

@@ -41,12 +41,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.concurrent.Executors
 
-/**
- * Implementasi Android: CameraX (Preview + ImageAnalysis) -> MediaPipe -> [stream].
- *
- * Izin kamera diminta di dalam composable ini; bila ditolak, status berubah ke
- * [TrackerStatus.PermissionRequired] sehingga UI menampilkan kontrol manual.
- */
 @Composable
 actual fun CameraFeed(
     stream: HandLandmarkStream,
@@ -116,9 +110,6 @@ private fun CameraPipeline(stream: HandLandmarkStream, modifier: Modifier) {
             val preview = Preview.Builder().build().apply {
                 setSurfaceProvider(previewView.surfaceProvider)
             }
-            // Hand tracking tidak butuh resolusi penuh. Meminta 640x480 memotong biaya
-            // konversi bitmap dan inferensi tanpa mengurangi kualitas landmark, karena
-            // koordinat yang dipakai sudah ternormalisasi 0..1 - bukan piksel.
             val analysis = ImageAnalysis.Builder()
                 .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                 .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)

@@ -14,7 +14,6 @@ newmtl eye
 Kd 0.0 1.0 1.0
 """
 
-// Segitiga sederhana + satu kotak (4 vertex, 1 sisi quad) menggunakan dua material berbeda.
 private const val SAMPLE_OBJ = """
 # komentar harus diabaikan
 o RobotPart
@@ -101,7 +100,7 @@ class ObjMeshLoaderTest {
     fun parse_menerapkan_skala_dan_translasi() {
         val obj = "v 1 1 1"
         val mesh = ObjMeshLoader.parse(
-            objText = obj + "\nf 1 1 1", // sisi dummy tidak relevan, hanya untuk menghindari parse kosong
+            objText = obj + "\nf 1 1 1",
             scale = 2f,
             translate = Vec3(1f, 0f, -1f),
         )

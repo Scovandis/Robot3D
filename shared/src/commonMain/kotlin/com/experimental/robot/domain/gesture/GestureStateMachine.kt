@@ -4,7 +4,6 @@ import com.experimental.robot.domain.model.HaltMode
 import com.experimental.robot.domain.model.RobotAction
 import com.experimental.robot.domain.model.StopReason
 
-/** Fase siklus hidup sebuah gestur, dari tidak ada tangan sampai perintah dilepas. */
 enum class GesturePhase(val label: String) {
     NO_HAND(label = "NO HAND"),
     HAND_DETECTED(label = "HAND DETECTED"),
@@ -14,14 +13,6 @@ enum class GesturePhase(val label: String) {
     COMMAND_RELEASE(label = "RELEASE"),
 }
 
-/**
- * Ringkasan hasil persepsi dari frame kamera terakhir.
- *
- * [frameAtMs] adalah kuncinya: state machine memakainya untuk menghitung sudah berapa
- * lama tangan tidak terlihat. Karena angka itu berasal dari frame - bukan dari saat
- * [GestureStateMachine.update] dipanggil - kamera yang macet total tertangani oleh
- * mekanisme yang sama dengan tangan yang keluar dari frame.
- */
 data class PerceptionSnapshot(
     val handDetected: Boolean = false,
     val action: RobotAction = RobotAction.IDLE,
@@ -40,24 +31,10 @@ data class GestureMachineState(
 )
 
 data class GestureMachineConfig(
-    /** Tangan hilang lebih lama dari ini -> STOP. */
     val handLostStopMs: Long = 300L,
-    /** Tangan hilang lebih lama dari ini -> SAFETY_LOCK, butuh reset manual. */
     val handLostLockMs: Long = 2_000L,
 )
 
-/**
- * State machine gestur: satu-satunya tempat transisi diizinkan terjadi.
- *
- * Dijalankan dari loop gerak 60 FPS, **bukan** dari callback kamera. Ini disengaja:
- * kalau state machine hanya berjalan saat ada frame baru, kamera yang berhenti
- * mengirim frame berarti tidak ada yang pernah menyimpulkan bahwa tangan hilang -
- * dan robot akan terus bergerak dengan perintah terakhirnya.
- *
- * Tiga jalur berhenti bisa memotong dari fase mana pun. Dua di antaranya
- * ([HaltMode.EMERGENCY_STOP] dan [HaltMode.SAFETY_LOCK]) mengunci diri dan hanya
- * bisa dilepas lewat [reset].
- */
 class GestureStateMachine(private val config: GestureMachineConfig = GestureMachineConfig()) {
 
     private var latched: HaltMode = HaltMode.RUNNING
@@ -70,7 +47,6 @@ class GestureStateMachine(private val config: GestureMachineConfig = GestureMach
 
         val handLostMs = lastHandSeenMs?.let { (nowMs - it).coerceAtLeast(0L) } ?: 0L
 
-        // Kunci yang sudah aktif menang atas segalanya, termasuk tangan yang kembali.
         if (latched.isLatched) {
             wasLocked = false
             return GestureMachineState(
@@ -93,7 +69,6 @@ class GestureStateMachine(private val config: GestureMachineConfig = GestureMach
         val handPresent = snapshot.handDetected && handLostMs < config.handLostStopMs
         if (!handPresent) {
             wasLocked = false
-            // Jendela pendek sebelum STOP: arah dipertahankan, kecepatan diturunkan halus.
             val releasing = lastHandSeenMs != null && handLostMs < config.handLostStopMs
             return GestureMachineState(
                 phase = if (releasing) GesturePhase.COMMAND_RELEASE else GesturePhase.NO_HAND,
@@ -116,7 +91,6 @@ class GestureStateMachine(private val config: GestureMachineConfig = GestureMach
                 )
             }
 
-            // 50-75%: lock yang ada dipertahankan (histeresis), tapi tidak ada lock baru.
             ConfidenceTier.DETECTING -> GestureMachineState(
                 phase = GesturePhase.HAND_DETECTED,
                 halt = HaltMode.RUNNING,
@@ -147,7 +121,6 @@ class GestureStateMachine(private val config: GestureMachineConfig = GestureMach
         }
     }
 
-    /** Melepas kunci darurat dan mengembalikan mesin ke kondisi awal. */
     fun reset() {
         latched = HaltMode.RUNNING
         latchedReason = StopReason.NONE

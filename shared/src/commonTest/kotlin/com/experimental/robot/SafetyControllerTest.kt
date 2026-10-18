@@ -31,7 +31,6 @@ class SafetyControllerTest {
         timestampMs = 1_000L,
     )
 
-    /** Semua sinyal robot sehat; dipakai sebagai dasar lalu dirusak satu per satu. */
     private val healthyRobot = SafetySignals(
         confidence = 0.95f,
         detectionFps = 28,
@@ -63,7 +62,6 @@ class SafetyControllerTest {
         assertTrue(verdict.command.isIdle)
     }
 
-    /** Nomor urut tetap mengalir walau perintah diblokir, supaya penerima tidak bingung. */
     @Test
     fun perintah_yang_diblokir_mempertahankan_nomor_urut() {
         val halted = running.copy(halt = HaltMode.STOP, reason = StopReason.HAND_LOST)
@@ -129,7 +127,6 @@ class SafetyControllerTest {
 
     @Test
     fun ack_yang_kedaluwarsa_memicu_command_timeout() {
-        // ACK terakhir 600 ms lalu, ambangnya 500 ms.
         val verdict = controller.evaluate(forward, running, healthyRobot, nowMs = 1_550L)
 
         assertEquals(StopReason.COMMAND_TIMEOUT, verdict.reason)
@@ -147,7 +144,6 @@ class SafetyControllerTest {
         assertEquals(StopReason.BATTERY, verdict.reason)
     }
 
-    /** Inti dari fail-closed: sensor yang belum pernah melapor bukan berarti jalan bebas. */
     @Test
     fun penghalang_yang_belum_diketahui_memblokir_gerakan_maju() {
         val verdict = controller.evaluate(

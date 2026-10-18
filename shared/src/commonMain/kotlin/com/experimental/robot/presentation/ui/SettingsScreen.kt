@@ -23,10 +23,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/**
- * Screen navigasi terpisah untuk Settings — sebelumnya ikon ⚙ dan tab "Settings"
- * di bottom dock adalah no-op, sekarang keduanya mengarah ke halaman ini.
- */
 @Preview
 @Composable
 fun SettingsScreen(

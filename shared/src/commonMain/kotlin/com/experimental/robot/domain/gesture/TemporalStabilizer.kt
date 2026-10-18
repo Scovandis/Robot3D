@@ -2,31 +2,14 @@ package com.experimental.robot.domain.gesture
 
 import com.experimental.robot.domain.model.RobotAction
 
-/** Keluaran satu langkah stabilisasi; menggantikan pasangan properti mutable. */
 data class StabilizedGesture(
     val action: RobotAction = RobotAction.IDLE,
     val tier: ConfidenceTier = ConfidenceTier.UNKNOWN,
     val confidence: Float = 0f,
-    /** Berapa lama kondisi saat ini bertahan (kandidat menunggu, atau lock berjalan). */
     val stableMs: Long = 0L,
-    /** 0f..1f progres menuju lock; dipakai HUD sebagai indikator. */
     val progress: Float = 0f,
 )
 
-/**
- * Stabilisasi temporal berbasis **waktu**, bukan jumlah frame.
- *
- * Pendahulunya (`GestureDebouncer`) menghitung 4 frame beruntun, yang membuat latensi
- * konfirmasi bergantung pada FPS kamera: 133 ms di perangkat 30 FPS, tapi 400 ms di
- * perangkat 10 FPS. Ambang dalam milidetik membuat perilakunya sama di semua perangkat.
- *
- * Waktu disuntikkan lewat parameter [submit], bukan dibaca dari jam sistem, supaya
- * seluruh perilakunya bisa diuji tanpa menunggu waktu nyata.
- *
- * Histeresis: lock dipertahankan selama keyakinan masih di atas [ConfidenceConfig.unknownCeiling],
- * walau sudah turun di bawah syarat untuk mengunci gestur baru. Tanpa ini, keyakinan
- * yang berosilasi di sekitar ambang akan melepas dan mengambil lock berulang kali.
- */
 class TemporalStabilizer(
     private val holdMs: Long = 300L,
     private val config: ConfidenceConfig = ConfidenceConfig(),
@@ -41,7 +24,6 @@ class TemporalStabilizer(
 
     fun submit(raw: RobotAction, confidence: Float, nowMs: Long): StabilizedGesture {
         when (ConfidenceTier.of(confidence, config)) {
-            // Terlalu tidak yakin untuk apa pun: lepas lock, robot dihentikan.
             ConfidenceTier.UNKNOWN -> {
                 candidate = RobotAction.IDLE
                 candidateSinceMs = nowMs
@@ -54,7 +36,6 @@ class TemporalStabilizer(
                 )
             }
 
-            // Cukup untuk menahan lock yang ada, belum cukup untuk mencari lock baru.
             ConfidenceTier.DETECTING -> {
                 candidate = locked
                 candidateSinceMs = nowMs

@@ -32,15 +32,6 @@ import com.experimental.robot.domain.model.RobotAction
 import com.experimental.robot.presentation.viewmodel.RobotRenderMode
 import com.experimental.robot.presentation.viewmodel.RobotUiState
 
-/**
- * Badge utama mode pengguna: aksi, kecepatan, keyakinan, dan status lock.
- *
- * Tiga angka inilah yang menjawab pertanyaan pengguna - robot sedang apa, seberapa
- * cepat, dan apakah sistem benar-benar sudah menerima perintahnya. Sisanya teknis
- * dan tinggal di [TelemetryPanel].
- */
-// TODO(AUDIT_INCOMPLETE.md #5): tidak dipanggil dari layar manapun — RobotControlScreen memakai
-// implementasi inline sendiri (CenterActionDeck di DashboardComponents.kt) untuk info yang sama.
 @Composable
 fun ActionBadge(state: RobotUiState, modifier: Modifier = Modifier) {
     val accent = if (state.halt.blocksMovement) {
@@ -96,7 +87,6 @@ fun ActionBadge(state: RobotUiState, modifier: Modifier = Modifier) {
             )
         }
 
-        // Progres menuju lock hanya relevan selama kandidat belum terkonfirmasi.
         if (!state.locked && state.confidenceTier.isActionable) {
             Text(
                 text = "Mengonfirmasi ${state.rawAction.label}... ${state.stabilityMs} ms",
@@ -109,7 +99,6 @@ fun ActionBadge(state: RobotUiState, modifier: Modifier = Modifier) {
             )
         }
 
-        // Gestur darurat sedang ditahan: beri tahu sebelum benar-benar terpicu.
         if (state.emergencyProgress > 0f && !state.latched) {
             Text(
                 text = "EMERGENCY STOP dalam...",
@@ -122,7 +111,6 @@ fun ActionBadge(state: RobotUiState, modifier: Modifier = Modifier) {
     }
 }
 
-/** Bar kecepatan proporsional 0..100%. */
 @Composable
 private fun SpeedBar(speed: Float, color: Color, modifier: Modifier = Modifier) {
     Row(
@@ -153,7 +141,6 @@ private fun SpeedBar(speed: Float, color: Color, modifier: Modifier = Modifier) 
     }
 }
 
-/** Indikator progres tipis; dipakai untuk lock gestur dan tahanan gestur darurat. */
 @Composable
 private fun ProgressMeter(progress: Float, color: Color, modifier: Modifier = Modifier) {
     Box(
@@ -172,15 +159,6 @@ private fun ProgressMeter(progress: Float, color: Color, modifier: Modifier = Mo
     }
 }
 
-/**
- * Panel telemetri mode developer: persepsi, keputusan, dan laju keempat tahap pipeline.
- *
- * Empat laju ditampilkan terpisah karena satu angka gabungan tidak bisa dipakai
- * mendiagnosis apa pun - ketika angkanya turun, camera vs detection vs render
- * menunjukkan tahap mana yang jadi hambatan.
- */
-// TODO(AUDIT_INCOMPLETE.md #5): tidak dipanggil dari layar manapun — RobotControlScreen memakai
-// TelemetryCard (DashboardComponents.kt) sebagai gantinya.
 @Composable
 fun TelemetryPanel(state: RobotUiState, modifier: Modifier = Modifier) {
     Column(
@@ -266,9 +244,6 @@ private fun FingerChip(name: String, extended: Boolean) {
     }
 }
 
-/** Daftar pemetaan gestur -> aksi, sekaligus penanda aksi yang sedang aktif. */
-// TODO(AUDIT_INCOMPLETE.md #5): tidak dipanggil dari layar manapun — RobotControlScreen memakai
-// PetaGesturGrid (DashboardComponents.kt) sebagai gantinya.
 @Composable
 fun GestureLegend(activeAction: RobotAction, modifier: Modifier = Modifier) {
     Column(
@@ -314,9 +289,6 @@ fun GestureLegend(activeAction: RobotAction, modifier: Modifier = Modifier) {
     }
 }
 
-/** Tombol pindah visualisasi 3D <-> 2D. */
-// TODO(AUDIT_INCOMPLETE.md #5): tidak dipanggil dari layar manapun — RobotControlScreen memakai
-// toggle 2D/3D di ModeAndViewCard (DashboardComponents.kt) sebagai gantinya.
 @Composable
 fun RenderModeToggle(
     mode: RobotRenderMode,
@@ -340,18 +312,6 @@ fun RenderModeToggle(
     }
 }
 
-/**
- * Tombol zoom kamera 3D (perbesar/perkecil panggung robot), ukuran wrap-content
- * agar tidak melebar mengikuti lebar induknya.
- *
- * Zoom murni mengubah jarak kamera orbit ([RobotUiState.cameraDistance]) — bukan
- * skala robot itu sendiri — sehingga aman dipanggil berkali-kali tanpa memengaruhi
- * hasil klasifikasi gestur maupun motion engine.
- */
-// TODO(AUDIT_INCOMPLETE.md #5): komponen ini sudah lengkap dan RobotControlViewModel.zoomIn()/
-// zoomOut() sudah berfungsi penuh — tapi Composable ini tidak pernah dirender di
-// RobotControlScreen.kt, jadi fitur zoom panggung 3D sepenuhnya tidak bisa diakses pengguna.
-// Effort kecil untuk menyambungkan, payoff langsung karena logikanya sudah 100% siap.
 @Composable
 fun ZoomControls(
     onZoomIn: () -> Unit,
@@ -399,9 +359,6 @@ private fun ZoomButton(label: String, onTap: () -> Unit) {
     }
 }
 
-/** Banner status pipeline (izin kamera, error model, platform tanpa kamera). */
-// TODO(AUDIT_INCOMPLETE.md #5): tidak dipanggil dari layar manapun — status tracker ditampilkan
-// lewat jalur lain di KameraPreviewCard (DashboardComponents.kt).
 @Composable
 fun StatusBanner(status: TrackerStatus, modifier: Modifier = Modifier) {
     val message = when (status) {

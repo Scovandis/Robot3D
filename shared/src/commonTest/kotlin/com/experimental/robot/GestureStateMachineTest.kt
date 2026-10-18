@@ -109,17 +109,11 @@ class GestureStateMachineTest {
         assertEquals(HaltMode.SAFETY_LOCK, returned.halt, "kunci hanya lepas lewat reset manual")
     }
 
-    /**
-     * Kasus yang paling mudah terlewat: kamera macet, jadi `handDetected` tetap true
-     * padahal frame-nya sudah basi. Karena umur tangan dihitung dari [PerceptionSnapshot.frameAtMs]
-     * dan bukan dari saat update dipanggil, kasus ini tertangani oleh timer yang sama.
-     */
     @Test
     fun kamera_macet_diperlakukan_sama_dengan_tangan_hilang() {
         val machine = machine()
         machine.update(locked(RobotAction.MOVE_FORWARD, 0L), nowMs = 0L)
 
-        // Snapshot tidak pernah diperbarui: frameAtMs tetap 0 sementara waktu berjalan.
         val state = machine.update(locked(RobotAction.MOVE_FORWARD, 0L), nowMs = 400L)
 
         assertEquals(HaltMode.STOP, state.halt)

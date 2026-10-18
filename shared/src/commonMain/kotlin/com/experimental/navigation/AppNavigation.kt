@@ -13,14 +13,6 @@ import com.experimental.robot.presentation.ui.BottomNavigationDock
 import com.experimental.robot.presentation.ui.RobotControlScreen
 import com.experimental.robot.presentation.ui.SettingsScreen
 
-/**
- * App-wide Navigation 3 host. The back stack lives in commonMain so it is
- * shared verbatim across Android, iOS and desktop.
- *
- * The ViewModel is created here, above [NavDisplay], instead of inside each screen —
- * that way every route shares the same controller/state instead of each screen owning
- * its own instance.
- */
 @Composable
 fun AppNavigation(modifier: Modifier = Modifier) {
     val viewModel = viewModel { RobotGraph.createRobotControlViewModel() }
@@ -55,7 +47,6 @@ fun AppNavigation(modifier: Modifier = Modifier) {
             },
         )
 
-        // Dock persisten lintas route — bukan lagi bagian dari RobotControlScreen saja.
         BottomNavigationDock(
             currentTab = currentTab,
             onTabSelect = { tab ->
@@ -70,15 +61,13 @@ fun AppNavigation(modifier: Modifier = Modifier) {
                         if (backStack.lastOrNull() != Settings) backStack.add(Settings)
                     }
                     "Calibration" -> {
-                        // Overlay wizard-nya dirender di dalam RobotControlScreen, jadi pastikan
-                        // Home yang aktif dulu supaya hasil startCalibration() kelihatan.
                         if (backStack.lastOrNull() != RobotControl) {
                             backStack.clear()
                             backStack.add(RobotControl)
                         }
                         viewModel.startCalibration()
                     }
-                    else -> Unit // Record/Replay: belum ada fitur (AUDIT_INCOMPLETE.md #7)
+                    else -> Unit
                 }
             },
         )

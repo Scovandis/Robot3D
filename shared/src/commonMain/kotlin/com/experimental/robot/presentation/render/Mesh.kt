@@ -5,14 +5,6 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-/**
- * Satu sisi poligon.
- *
- * Urutan [indices] selalu berlawanan arah jam (CCW) dilihat dari luar objek,
- * sehingga back-face culling di [SoftwareRenderer] dapat mengandalkan arah normal.
- *
- * @param emissive true untuk permukaan yang tidak terkena pencahayaan (LED mata, panel).
- */
 data class Face(
     val indices: IntArray,
     val color: Color,
@@ -26,16 +18,13 @@ data class Face(
         (indices.contentHashCode() * 31 + color.hashCode()) * 31 + emissive.hashCode()
 }
 
-/** Kumpulan vertex + sisi dalam satu ruang koordinat. */
 data class Mesh(
     val vertices: List<Vec3>,
     val faces: List<Face>,
 ) {
-    /** Salinan mesh yang seluruh vertexnya ditransformasi oleh [matrix]. */
     fun transformed(matrix: Mat4): Mesh =
         copy(vertices = vertices.map(matrix::transform))
 
-    /** Gabungkan mesh lain sambil menggeser indeks vertexnya. */
     operator fun plus(other: Mesh): Mesh {
         val offset = vertices.size
         return Mesh(
@@ -49,12 +38,6 @@ data class Mesh(
     companion object {
         val EMPTY = Mesh(emptyList(), emptyList())
 
-        /**
-         * Balok berpusat di titik asal.
-         *
-         * @param emissiveFront true agar sisi depan (+Z) tidak terkena shading,
-         *        dipakai untuk mata dan panel dada.
-         */
         fun box(
             width: Float,
             height: Float,
@@ -66,27 +49,26 @@ data class Mesh(
             val hy = height / 2f
             val hz = depth / 2f
             val vertices = listOf(
-                Vec3(-hx, -hy, -hz), // 0
-                Vec3(hx, -hy, -hz),  // 1
-                Vec3(hx, hy, -hz),   // 2
-                Vec3(-hx, hy, -hz),  // 3
-                Vec3(-hx, -hy, hz),  // 4
-                Vec3(hx, -hy, hz),   // 5
-                Vec3(hx, hy, hz),    // 6
-                Vec3(-hx, hy, hz),   // 7
+                Vec3(-hx, -hy, -hz),
+                Vec3(hx, -hy, -hz),
+                Vec3(hx, hy, -hz),
+                Vec3(-hx, hy, -hz),
+                Vec3(-hx, -hy, hz),
+                Vec3(hx, -hy, hz),
+                Vec3(hx, hy, hz),
+                Vec3(-hx, hy, hz),
             )
             val faces = listOf(
-                Face(intArrayOf(4, 5, 6, 7), color, emissive = emissiveFront), // depan  (+Z)
-                Face(intArrayOf(1, 0, 3, 2), color), // belakang (-Z)
-                Face(intArrayOf(5, 1, 2, 6), color), // kanan    (+X)
-                Face(intArrayOf(0, 4, 7, 3), color), // kiri     (-X)
-                Face(intArrayOf(3, 7, 6, 2), color), // atas     (+Y)
-                Face(intArrayOf(0, 1, 5, 4), color), // bawah    (-Y)
+                Face(intArrayOf(4, 5, 6, 7), color, emissive = emissiveFront),
+                Face(intArrayOf(1, 0, 3, 2), color),
+                Face(intArrayOf(5, 1, 2, 6), color),
+                Face(intArrayOf(0, 4, 7, 3), color),
+                Face(intArrayOf(3, 7, 6, 2), color),
+                Face(intArrayOf(0, 1, 5, 4), color),
             )
             return Mesh(vertices, faces)
         }
 
-        /** Quad horizontal di ketinggian [y], normal menghadap ke atas. */
         fun groundQuad(width: Float, depth: Float, y: Float, color: Color): Mesh {
             val hx = width / 2f
             val hz = depth / 2f
@@ -101,12 +83,6 @@ data class Mesh(
             )
         }
 
-        /**
-         * Bola UV berpusat di titik asal, dipakai untuk kepala/helm bulat dan sendi bahu.
-         *
-         * Kutub digambar sebagai kipas segitiga (bukan quad degenerate) agar normalnya
-         * tidak pernah nol; pita tengah dipetakan sebagai quad per segmen lintang-bujur.
-         */
         fun sphere(
             radius: Float,
             color: Color,
@@ -164,13 +140,6 @@ data class Mesh(
             return Mesh(vertices, faces)
         }
 
-        /**
-         * Ekstrusi poligon 2D cembung sepanjang sumbu Z, dipakai untuk lencana dada
-         * berbentuk segitiga/perisai yang tidak bisa dibuat dari balok.
-         *
-         * @param points2D titik poligon di bidang XY berurutan berlawanan arah jam
-         *        dilihat dari +Z (sisi depan), dan berpusat mendekati titik asal.
-         */
         fun extrudedPolygon(
             points2D: List<Pair<Float, Float>>,
             depth: Float,
@@ -187,11 +156,9 @@ data class Mesh(
 
             val faces = mutableListOf<Face>()
 
-            // Sisi depan (+Z): kipas segitiga, urutan asli sudah CCW dilihat dari +Z.
             for (i in 1 until n - 1) {
                 faces += Face(intArrayOf(0, i, i + 1), color, emissive = emissiveFront)
             }
-            // Sisi belakang (-Z): urutan dibalik agar normal menghadap -Z.
             val backOffset = n
             for (i in 1 until n - 1) {
                 faces += Face(
@@ -199,7 +166,6 @@ data class Mesh(
                     color,
                 )
             }
-            // Sisi samping: satu quad per tepi poligon.
             for (i in 0 until n) {
                 val next = (i + 1) % n
                 faces += Face(
@@ -211,7 +177,6 @@ data class Mesh(
             return Mesh(vertices, faces)
         }
 
-        /** Silinder atau kerucut terpancung (frustum) sepanjang sumbu Y. */
         fun cylinder(
             radiusTop: Float,
             radiusBottom: Float,

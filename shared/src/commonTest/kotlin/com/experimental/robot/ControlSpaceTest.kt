@@ -30,16 +30,11 @@ class ControlSpaceTest {
         assertEquals(AxisZone.HIGH, vector.vertical)
     }
 
-    /**
-     * Tanpa histeresis, tangan yang berhenti tepat di ambang batas akan membuat zona
-     * berkedip-kedip - dan arah robot ikut berkedip bersamanya.
-     */
     @Test
     fun histeresis_menahan_zona_saat_tangan_berhenti_di_ambang() {
         val space = space()
 
         assertEquals(AxisZone.LOW, space.resolve(0.30f, 0.5f).horizontal)
-        // 0.36 sudah melewati ambang masuk (0.35) tapi belum melewati ambang keluar (0.38).
         assertEquals(AxisZone.LOW, space.resolve(0.36f, 0.5f).horizontal)
         assertEquals(AxisZone.CENTER, space.resolve(0.40f, 0.5f).horizontal)
     }
@@ -71,7 +66,6 @@ class ControlSpaceTest {
         assertEquals(1f, vector.magnitude)
     }
 
-    /** Gerakan pertama begitu keluar dead zone harus terasa, bukan merambat dari nol. */
     @Test
     fun kecepatan_minimum_berlaku_tepat_di_luar_dead_zone() {
         val vector = space().resolve(0.5f, 0.5f - config.deadRadius - 0.005f)

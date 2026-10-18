@@ -57,16 +57,6 @@ import io.github.erkko68.filament.compose.scene.toLinearColor
 import kotlin.math.max
 import kotlin.math.sin
 
-/**
- * Panggung 3D Hardware-Accelerated menggunakan Google Filament KMP.
- *
- * Menampilkan:
- * - PBR Lighting dengan Directional Key Light (shadow-casting) & Fill Light
- * - Robot TV-Head oranye retro dengan artikulasi anggota tubuh (kaki, pincer)
- * - Orbit camera controller interaktif (drag untuk memutar)
- * - Post-processing Bloom & FXAA untuk efek visor glow futuristik
- * - Grid lantai dan platform sci-fi
- */
 @Composable
 fun Robot3dCanvas(
     state: RobotState,
@@ -74,7 +64,6 @@ fun Robot3dCanvas(
     cameraDistance: Float = 5.2f,
     modifier: Modifier = Modifier,
 ) {
-    // Prevent Filament JNI initialization in Android Studio Preview
     if (LocalInspectionMode.current) {
         Box(
             modifier = modifier
@@ -92,16 +81,13 @@ fun Robot3dCanvas(
         return
     }
 
-    // State kamera Filament
     val cameraState = rememberCameraState(
         initialEye = Position(0f, 1.8f, cameraDistance),
         initialTarget = Position(0f, 0.75f, 0f),
         initialProjection = Projection.Perspective(fovDegrees = 40.0),
     )
 
-    // Controller kamera orbit interaktif (drag untuk memutar panggung)
     val orbit = rememberOrbitCameraController(cameraState)
-    // Latar belakang Sci-Fi Deep Navy
     val skybox = rememberSkyboxState(
         initialSource = SkyboxSource.Color(LinearColor(0.027f, 0.051f, 0.098f))
     )
@@ -119,51 +105,41 @@ fun Robot3dCanvas(
                 antiAliasing = AntiAliasing(fxaaEnabled = true),
             ),
         ) {
-            // ── PENCAHAYAAN PBR ──────────────────────────────────────────────
-            // Key light utama (membentuk bayangan lembut)
             DirectionalLight(
                 direction = Direction(0.45f, -1.0f, -0.6f),
                 intensity = LightIntensity.LuminousPower(95_000f),
                 shadow = ShadowConfig(),
             )
-            // Fill light biru sejuk dari sisi berlawanan
             DirectionalLight(
                 direction = Direction(-0.6f, 0.35f, 0.7f),
                 intensity = LightIntensity.LuminousPower(28_000f),
             )
 
-            // ── MATERIAL STANDAR PBR ─────────────────────────────────────────
-            // Cangkang oranye cerah utama
             val orangeMat = rememberColorMaterialInstance(
                 color = LinearColor(0.98f, 0.33f, 0.11f),
                 metallic = 0.12f,
                 roughness = 0.35f,
             )
-            // Rangka titanium / charcoal gelap
             val darkCharcoalMat = rememberColorMaterialInstance(
                 color = LinearColor(0.15f, 0.17f, 0.20f),
                 metallic = 0.5f,
                 roughness = 0.45f,
             )
-            // Engsel & capit pincer perak metalik
             val silverMetalMat = rememberColorMaterialInstance(
                 color = LinearColor(0.55f, 0.59f, 0.65f),
                 metallic = 0.95f,
                 roughness = 0.22f,
             )
-            // Sol sepatu abu-abu
             val soleMat = rememberColorMaterialInstance(
                 color = LinearColor(0.28f, 0.31f, 0.35f),
                 metallic = 0.3f,
                 roughness = 0.6f,
             )
-            // Soket mata hitam matte
             val eyeSocketMat = rememberColorMaterialInstance(
                 color = LinearColor(0.04f, 0.05f, 0.07f),
                 metallic = 0.0f,
                 roughness = 0.85f,
             )
-            // Layar mata cyan berpijar (berubah merah saat JONGKOK)
             val eyeColor = if (state.currentAction == RobotAction.CROUCH) {
                 LinearColor(1.0f, 0.2f, 0.2f)
             } else {
@@ -173,23 +149,19 @@ fun Robot3dCanvas(
                 color = eyeColor,
                 intensity = 4.0f,
             )
-            // Lencana dada beraksen aksi
             val badgeGlowMat = rememberEmissiveMaterialInstance(
                 color = accent.toLinearColor(),
                 intensity = 2.5f,
             )
-            // Cincin platform hologram cyan transparan
             val holoRingMat = rememberTransparentColorMaterialInstance(
                 color = LinearColor(0.0f, 0.85f, 1.0f),
                 alpha = 0.45f,
             )
-            // Lantai cyber
             val groundMat = rememberColorMaterialInstance(
                 color = LinearColor(0.035f, 0.065f, 0.11f),
                 roughness = 0.8f,
             )
 
-            // ── LANTAI DASAR CYBER ───────────────────────────────────────────
             Plane(
                 material = groundMat,
                 position = Position(0f, -0.01f, 0f),
@@ -198,13 +170,11 @@ fun Robot3dCanvas(
                 receiveShadows = true,
             )
 
-            // ── HIERARKI ROBOT & PANGGUNG BERGERAK ───────────────────────────
             val worldZ = state.positionZ / 55f
             val swing = sin(state.walkPhase)
             val hipDrop = 0.68f * (1f - state.scaleY)
             val hipY = 0.68f - hipDrop
 
-            // Cincin Hologram Konsentris mengikuti kedalaman robot
             Group(position = Position(0f, 0.005f, worldZ)) {
                 Cylinder(
                     material = holoRingMat,
@@ -232,12 +202,10 @@ fun Robot3dCanvas(
                 )
             }
 
-            // Badan Robot 3D (berotasi mengikuti yaw dan bergeser di Z)
             Group(
                 position = Position(0f, 0f, worldZ),
                 rotation = Rotation.axisAngle(Direction.Up, degrees = -state.rotationY),
             ) {
-                // Pelvis
                 Cube(
                     material = darkCharcoalMat,
                     position = Position(0f, hipY + 0.07f * state.scaleY, 0f),
@@ -245,7 +213,6 @@ fun Robot3dCanvas(
                     scale = Scale(1.0f, 0.45f, 0.75f),
                 )
 
-                // Torso Kapsul Oranye
                 Cylinder(
                     material = orangeMat,
                     position = Position(0f, hipY + 0.32f * state.scaleY, 0f),
@@ -254,7 +221,6 @@ fun Robot3dCanvas(
                     segments = 24,
                 )
 
-                // Lencana dada (Action Indicator)
                 Cube(
                     material = badgeGlowMat,
                     position = Position(0f, hipY + 0.36f * state.scaleY, 0.28f),
@@ -263,7 +229,6 @@ fun Robot3dCanvas(
                     castShadows = false,
                 )
 
-                // Leher
                 val neckY = hipY + 0.53f * state.scaleY
                 Cylinder(
                     material = darkCharcoalMat,
@@ -273,10 +238,8 @@ fun Robot3dCanvas(
                     segments = 16,
                 )
 
-                // Kepala Kotak TV (TV-Head)
                 val headY = neckY + 0.36f
                 Group(position = Position(0f, headY, 0f)) {
-                    // Cangkang Utama Kepala
                     Cube(
                         material = orangeMat,
                         position = Position(0f, 0f, 0f),
@@ -284,7 +247,6 @@ fun Robot3dCanvas(
                         scale = Scale(1.55f, 1.05f, 0.95f),
                     )
 
-                    // Ear Pods di kiri & kanan
                     Cylinder(
                         material = darkCharcoalMat,
                         position = Position(-0.46f, 0f, 0f),
@@ -302,7 +264,6 @@ fun Robot3dCanvas(
                         segments = 20,
                     )
 
-                    // Bingkai soket layar hitam inset
                     Cube(
                         material = eyeSocketMat,
                         position = Position(0f, 0.01f, 0.27f),
@@ -310,7 +271,6 @@ fun Robot3dCanvas(
                         scale = Scale(1.82f, 0.92f, 0.12f),
                     )
 
-                    // Layar Mata Cyan Kembar Berpijar
                     Cube(
                         material = eyeGlowMat,
                         position = Position(-0.14f, 0.02f, 0.29f),
@@ -327,7 +287,6 @@ fun Robot3dCanvas(
                     )
                 }
 
-                // Lengan Artikulasi (Kiri & Kanan)
                 val shoulderY = hipY + 0.44f * state.scaleY
                 FilamentRobotArm(
                     isLeft = true,
@@ -348,7 +307,6 @@ fun Robot3dCanvas(
                     metalMat = silverMetalMat,
                 )
 
-                // Kaki & Flared Boots (Kiri & Kanan)
                 FilamentRobotLeg(
                     isLeft = true,
                     hipY = hipY,
@@ -370,7 +328,6 @@ fun Robot3dCanvas(
             }
         }
 
-        // ── FLOATING STATUS BADGE ────────────────────────────────────────────
         Row(
             modifier = Modifier
                 .align(Alignment.TopCenter)
@@ -443,11 +400,9 @@ private fun FilamentSceneScope.FilamentRobotArm(
         position = Position(shoulderX, shoulderY, 0f),
         rotation = Rotation.axisAngle(Direction.Right, degrees = armSwingAngle),
     ) {
-        // Soket bahu
         Sphere(material = charcoalMat, radius = 0.08f, position = Position(0f, 0f, 0f))
         Sphere(material = orangeMat, radius = 0.065f, position = Position(sign * 0.02f, 0f, 0f))
 
-        // Lengan atas (strut metal perak)
         Cylinder(
             material = metalMat,
             position = Position(0f, -0.10f * scaleY, 0f),
@@ -456,14 +411,12 @@ private fun FilamentSceneScope.FilamentRobotArm(
             segments = 16,
         )
 
-        // Engsel siku
         Sphere(
             material = metalMat,
             position = Position(0f, -0.20f * scaleY, 0f),
             radius = 0.055f,
         )
 
-        // Lengan bawah (oranye)
         Cylinder(
             material = orangeMat,
             position = Position(0f, -0.32f * scaleY, 0f),
@@ -472,7 +425,6 @@ private fun FilamentSceneScope.FilamentRobotArm(
             segments = 16,
         )
 
-        // Dudukan capit
         Cylinder(
             material = charcoalMat,
             position = Position(0f, -0.42f * scaleY, 0f),
@@ -481,7 +433,6 @@ private fun FilamentSceneScope.FilamentRobotArm(
             segments = 16,
         )
 
-        // Capit pincer 3-cabang (jempol + 2 penjepit luar)
         Cube(
             material = metalMat,
             position = Position(-sign * 0.025f, -0.46f * scaleY, 0f),
@@ -524,7 +475,6 @@ private fun FilamentSceneScope.FilamentRobotLeg(
     Group(
         position = Position(hipX, 0f, 0f),
     ) {
-        // Paha atas (strut metal perak berengsel)
         Group(
             position = Position(0f, hipY, 0f),
             rotation = Rotation.axisAngle(Direction.Right, degrees = legSwingAngle),
@@ -537,7 +487,6 @@ private fun FilamentSceneScope.FilamentRobotLeg(
                 height = hipY * 0.42f,
                 segments = 16,
             )
-            // Engsel lutut
             Cylinder(
                 material = metalMat,
                 position = Position(0f, -hipY * 0.46f, 0f),
@@ -548,7 +497,6 @@ private fun FilamentSceneScope.FilamentRobotLeg(
             )
         }
 
-        // Flared boot trapesium oranye (lebih lebar di bawah)
         val bootBottomY = 0.07f + lift
         val bootHeight = kneeY - bootBottomY
         Cylinder(
@@ -560,7 +508,6 @@ private fun FilamentSceneScope.FilamentRobotLeg(
             segments = 24,
         )
 
-        // Sol telapak kaki penapak lantai
         Cube(
             material = soleMat,
             position = Position(0f, 0.025f + lift, footZ),
@@ -570,4 +517,3 @@ private fun FilamentSceneScope.FilamentRobotLeg(
         )
     }
 }
-

@@ -30,7 +30,6 @@ android {
         versionCode = 1
         versionName = "1.0"
     }
-    // Model MediaPipe (.task) harus tersimpan tanpa kompresi agar bisa di-mmap.
     androidResources {
         noCompress += "task"
     }

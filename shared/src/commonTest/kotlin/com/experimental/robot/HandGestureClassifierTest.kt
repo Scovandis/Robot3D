@@ -9,10 +9,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/**
- * Pembangun landmark sintetis: semua titik default di posisi pergelangan,
- * lalu tiap jari di-set eksplisit terbuka/tertutup.
- */
 private class HandBuilder(
     private val wristX: Float = 0.5f,
     private val wristY: Float = 0.5f,
@@ -31,7 +27,6 @@ private class HandBuilder(
             points[pip] = HandPoint(x, wristY - 0.16f)
             points[tip] = HandPoint(x, wristY - 0.26f)
         } else {
-            // Tertutup: ujung jari melipat ke bawah PIP.
             points[pip] = HandPoint(x, wristY - 0.16f)
             points[tip] = HandPoint(x, wristY - 0.08f)
         }
@@ -40,7 +35,6 @@ private class HandBuilder(
     fun thumb(extended: Boolean) = apply {
         points[L.THUMB_IP] = HandPoint(wristX + 0.08f, wristY - 0.02f)
         points[L.THUMB_TIP] = if (extended) {
-            // Jauh dari pergelangan dibanding IP -> rasio jarak melewati ambang ekstensi.
             HandPoint(wristX + 0.20f, wristY - 0.02f)
         } else {
             HandPoint(wristX + 0.04f, wristY - 0.01f)
@@ -50,7 +44,6 @@ private class HandBuilder(
     fun build() = HandFrame(landmarks = points.toList())
 }
 
-/** Tangan dengan jari terbuka sesuai [index]/[middle]/[ring]/[pinky]/[thumb] - identitas persis, tanpa posisi. */
 private fun handWithFingers(
     index: Boolean,
     middle: Boolean,
@@ -95,13 +88,6 @@ class HandGestureClassifierTest {
         assertEquals(RobotAction.ROTATE_LEFT, classifier.classify(hand).action)
     }
 
-    /**
-     * Regresi: deteksi jempol jauh lebih rapuh daripada 4 jari panjang (rasio jarak ke
-     * pergelangan, bukan tip-vs-PIP), dan orang secara alami tidak menekuk jempol rapat saat
-     * menunjukkan 1-3 jari. Mewajibkan jempol tertutup persis di sini membuat gestur nyaris
-     * tidak pernah cocok di kamera nyata - robot tidak bergerak sama sekali walau gestur
-     * diganti-ganti. 1-3 jari harus tetap terbaca terlepas dari status jempol.
-     */
     @Test
     fun satu_dua_tiga_jari_tetap_terbaca_walau_jempol_ikut_terbaca_terbuka() {
         val maju = handWithFingers(index = true, middle = false, ring = false, pinky = false, thumb = true)
@@ -127,14 +113,12 @@ class HandGestureClassifierTest {
 
     @Test
     fun kombinasi_jari_yang_tidak_dikenal_jatuh_ke_idle() {
-        // Telunjuk + manis terbuka, tengah tertutup: bukan pola berhitung manapun.
         val hand = handWithFingers(index = true, middle = false, ring = true, pinky = false, thumb = false)
         assertEquals(RobotAction.IDLE, classifier.classify(hand).action)
     }
 
     @Test
     fun kepalan_dengan_jempol_terentang_tetap_idle() {
-        // Disengaja: ini pola gestur darurat (EmergencyGestureDetector), harus tetap IDLE di sini.
         val hand = handWithFingers(index = false, middle = false, ring = false, pinky = false, thumb = true)
         assertEquals(RobotAction.IDLE, classifier.classify(hand).action)
     }

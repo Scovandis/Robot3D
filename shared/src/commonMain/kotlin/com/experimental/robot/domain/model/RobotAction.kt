@@ -1,10 +1,5 @@
 package com.experimental.robot.domain.model
 
-/**
- * Aksi robot hasil klasifikasi gestur tangan.
- *
- * [label] dipakai untuk HUD, [gestureHint] untuk panel panduan gestur.
- */
 enum class RobotAction(val label: String, val gestureHint: String) {
     IDLE(label = "IDLE", gestureHint = "Kepalan tangan (0 jari)"),
     MOVE_FORWARD(label = "MAJU", gestureHint = "1 jari (telunjuk)"),

@@ -19,15 +19,6 @@ import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.sin
 
-/**
- * Render robot secara prosedural dengan Compose Canvas.
- *
- * Pemetaan state -> visual:
- * - positionZ  : skala perspektif (maju = mendekat/membesar)
- * - rotationY  : lebar badan mengikuti cos(yaw) + arah wajah mengikuti sin(yaw)
- * - scaleY     : tinggi badan & kaki (efek jongkok)
- * - walkPhase  : ayunan kaki dan tangan
- */
 @Composable
 fun RobotCanvas(state: RobotState, modifier: Modifier = Modifier) {
     Canvas(modifier = modifier) { drawRobotScene(state) }
@@ -50,7 +41,6 @@ private fun DrawScope.drawRobotScene(state: RobotState) {
     drawRobotBody(state, centerX, groundY, unit, widthFactor, facing, accent)
 }
 
-/** Garis lantai untuk memberi rasa kedalaman saat robot maju/mundur. */
 private fun DrawScope.drawFloorGrid(groundY: Float) {
     val rows = 6
     repeat(rows) { i ->
@@ -66,7 +56,6 @@ private fun DrawScope.drawFloorGrid(groundY: Float) {
     }
 }
 
-/** Panah di lantai yang menunjukkan arah hadap robot (hasil rotationY). */
 private fun DrawScope.drawHeadingArrow(
     centerX: Float,
     groundY: Float,
@@ -131,24 +120,20 @@ private fun DrawScope.drawRobotBody(
     val headHeight = 18f * unit
     val headCenter = Offset(centerX + facing * 2f * unit, torsoTop - headHeight * 0.72f)
 
-    // Palet warna robot oranye retro
     val orangePrimary = Color(0xFFFA541C)
     val darkCharcoal = Color(0xFF262B34)
     val eyeCyan = if (state.currentAction == RobotAction.CROUCH) Color(0xFFFF4D4D) else Color(0xFF67E8F9)
     val eyeSocketColor = Color(0xFF141820)
 
-    // Kaki: berayun berlawanan fase
     val legSpread = 7.5f * unit * widthFactor
     drawLeg(centerX - legSpread, hipY, groundY, unit, swing, widthFactor)
     drawLeg(centerX + legSpread, hipY, groundY, unit, -swing, widthFactor)
 
-    // Lengan di kedua sisi
     val shoulderY = torsoTop + 6f * unit * state.scaleY
     val armSpread = torsoWidth / 2f + 3f * unit
     drawArm(centerX - armSpread, shoulderY, unit, -swing, state.scaleY, widthFactor, isLeft = true)
     drawArm(centerX + armSpread, shoulderY, unit, swing, state.scaleY, widthFactor, isLeft = false)
 
-    // Pelvis (dark charcoal)
     val pelvisWidth = 18f * unit * widthFactor
     val pelvisHeight = 5.5f * unit * state.scaleY
     drawRoundRect(
@@ -158,14 +143,12 @@ private fun DrawScope.drawRobotBody(
         cornerRadius = CornerRadius(2.5f * unit, 2.5f * unit),
     )
 
-    // Badan / Torso (Rounded orange capsule/barrel)
     drawRoundRect(
         color = orangePrimary,
         topLeft = Offset(centerX - torsoWidth / 2f, torsoTop),
         size = Size(torsoWidth, torsoHeight),
         cornerRadius = CornerRadius(7f * unit, 7f * unit),
     )
-    // Shading/highlight pada torso
     drawRoundRect(
         color = Color.White.copy(alpha = 0.15f),
         topLeft = Offset(centerX - torsoWidth / 2f, torsoTop),
@@ -173,7 +156,6 @@ private fun DrawScope.drawRobotBody(
         cornerRadius = CornerRadius(7f * unit, 7f * unit),
     )
 
-    // Panel dada / aksen indikator aksi (subtle glowing pill)
     val badgeWidth = 10f * unit * widthFactor
     val badgeHeight = 2.8f * unit
     drawRoundRect(
@@ -183,7 +165,6 @@ private fun DrawScope.drawRobotBody(
         cornerRadius = CornerRadius(1.4f * unit, 1.4f * unit),
     )
 
-    // Leher (dark charcoal)
     drawRoundRect(
         color = darkCharcoal,
         topLeft = Offset(centerX - 4f * unit * widthFactor, torsoTop - 3.5f * unit),
@@ -191,17 +172,14 @@ private fun DrawScope.drawRobotBody(
         cornerRadius = CornerRadius(1.5f * unit, 1.5f * unit),
     )
 
-    // Ear pods di samping kepala (kiri & kanan)
     val earWidth = 3f * unit * widthFactor
     val earHeight = 9f * unit
-    // Ear kiri
     drawRoundRect(
         color = darkCharcoal,
         topLeft = Offset(headCenter.x - headWidth / 2f - earWidth * 0.8f, headCenter.y - earHeight / 2f),
         size = Size(earWidth, earHeight),
         cornerRadius = CornerRadius(1.5f * unit, 1.5f * unit),
     )
-    // Ear kanan
     drawRoundRect(
         color = darkCharcoal,
         topLeft = Offset(headCenter.x + headWidth / 2f - earWidth * 0.2f, headCenter.y - earHeight / 2f),
@@ -209,7 +187,6 @@ private fun DrawScope.drawRobotBody(
         cornerRadius = CornerRadius(1.5f * unit, 1.5f * unit),
     )
 
-    // Kepala TV-Head (Rounded box orange)
     drawRoundRect(
         color = orangePrimary,
         topLeft = Offset(headCenter.x - headWidth / 2f, headCenter.y - headHeight / 2f),
@@ -217,7 +194,6 @@ private fun DrawScope.drawRobotBody(
         cornerRadius = CornerRadius(4.5f * unit, 4.5f * unit),
     )
 
-    // Highlight lembut di atas kepala
     drawRoundRect(
         color = Color.White.copy(alpha = 0.16f),
         topLeft = Offset(headCenter.x - headWidth * 0.44f, headCenter.y - headHeight * 0.44f),
@@ -225,7 +201,6 @@ private fun DrawScope.drawRobotBody(
         cornerRadius = CornerRadius(3f * unit, 3f * unit),
     )
 
-    // Bingkai layar TV gelap (eye socket)
     val socketWidth = 20f * unit * widthFactor
     val socketHeight = 11f * unit
     val socketX = headCenter.x - socketWidth / 2f + facing * 1.5f * unit
@@ -237,7 +212,6 @@ private fun DrawScope.drawRobotBody(
         cornerRadius = CornerRadius(3f * unit, 3f * unit),
     )
 
-    // Mata cyan kembar (dua kotak rounded sejajar dengan celah di tengah)
     val eyeWidth = 5.5f * unit * widthFactor
     val eyeHeight = 6.8f * unit
     val eyeSpacing = 2.2f * unit * widthFactor
@@ -245,14 +219,12 @@ private fun DrawScope.drawRobotBody(
     val leftEyeX = headCenter.x - eyeWidth - eyeSpacing / 2f + facing * 1.8f * unit
     val rightEyeX = headCenter.x + eyeSpacing / 2f + facing * 1.8f * unit
 
-    // Mata Kiri
     drawRoundRect(
         color = eyeCyan,
         topLeft = Offset(leftEyeX, eyeY),
         size = Size(eyeWidth, eyeHeight),
         cornerRadius = CornerRadius(1.8f * unit, 1.8f * unit),
     )
-    // Mata Kanan
     drawRoundRect(
         color = eyeCyan,
         topLeft = Offset(rightEyeX, eyeY),
@@ -260,7 +232,6 @@ private fun DrawScope.drawRobotBody(
         cornerRadius = CornerRadius(1.8f * unit, 1.8f * unit),
     )
 
-    // Refleksi kilau mata
     val glareSize = 1.3f * unit
     drawCircle(
         color = Color.White.copy(alpha = 0.85f),
@@ -288,7 +259,6 @@ private fun DrawScope.drawLeg(
     val kneeY = (hipY + groundY) / 2f - lift * 0.4f
     val currentSoleY = groundY - lift
 
-    // Paha atas (strut metal perak)
     drawLine(
         color = Color(0xFF8C96A4),
         start = Offset(hipX, hipY),
@@ -297,14 +267,12 @@ private fun DrawScope.drawLeg(
         cap = StrokeCap.Round,
     )
 
-    // Engsel lutut
     drawCircle(
         color = Color(0xFF6B7280),
         radius = 3.2f * unit,
         center = Offset(kneeX, kneeY),
     )
 
-    // Boot mengerucut / flared (trapezoid oranye khas)
     val bootTopHalf = 3.2f * unit * widthFactor
     val bootBottomHalf = 5.8f * unit * widthFactor
     val bootTopY = kneeY + 1f * unit
@@ -319,7 +287,6 @@ private fun DrawScope.drawLeg(
     }
     drawPath(bootPath, color = Color(0xFFFA541C))
 
-    // Highlight boot
     val highlightPath = Path().apply {
         moveTo(kneeX - bootTopHalf, bootTopY)
         lineTo(kneeX - bootTopHalf * 0.25f, bootTopY)
@@ -329,7 +296,6 @@ private fun DrawScope.drawLeg(
     }
     drawPath(highlightPath, color = Color.White.copy(alpha = 0.18f))
 
-    // Sol telapak kaki (charcoal/soleGray)
     val soleWidth = 13f * unit * widthFactor
     val soleHeight = 3.2f * unit
     drawRoundRect(
@@ -349,13 +315,11 @@ private fun DrawScope.drawArm(
     widthFactor: Float,
     isLeft: Boolean,
 ) {
-    // Soket bahu (dark charcoal)
     drawCircle(
         color = Color(0xFF262B34),
         radius = 3.5f * unit,
         center = Offset(shoulderX, shoulderY),
     )
-    // Penutup bahu (oranye)
     drawCircle(
         color = Color(0xFFFA541C),
         radius = 2.4f * unit,
@@ -365,7 +329,6 @@ private fun DrawScope.drawArm(
     val elbowX = shoulderX + swing * 3f * unit
     val elbowY = shoulderY + 8f * unit * scaleY
 
-    // Lengan atas (strut metal perak)
     drawLine(
         color = Color(0xFF8C96A4),
         start = Offset(shoulderX, shoulderY),
@@ -374,7 +337,6 @@ private fun DrawScope.drawArm(
         cap = StrokeCap.Round,
     )
 
-    // Engsel siku
     drawCircle(
         color = Color(0xFF8C96A4),
         radius = 2.6f * unit,
@@ -384,7 +346,6 @@ private fun DrawScope.drawArm(
     val handX = elbowX + swing * 3f * unit
     val handY = elbowY + 9f * unit * scaleY
 
-    // Lengan bawah (oranye)
     drawLine(
         color = Color(0xFFFA541C),
         start = Offset(elbowX, elbowY),
@@ -393,20 +354,17 @@ private fun DrawScope.drawArm(
         cap = StrokeCap.Round,
     )
 
-    // Dudukan capit pincer
     drawCircle(
         color = Color(0xFF262B34),
         radius = 2.2f * unit,
         center = Offset(handX, handY),
     )
 
-    // Capit pincer 3 cabang (metalik perak)
     val clawColor = Color(0xFF8C96A4)
     val clawStroke = 1.8f * unit
     val clawLen = 4f * unit
     val dir = if (isLeft) -1f else 1f
 
-    // Jempol / cabang dalam
     drawLine(
         color = clawColor,
         start = Offset(handX, handY),
@@ -414,7 +372,6 @@ private fun DrawScope.drawArm(
         strokeWidth = clawStroke,
         cap = StrokeCap.Round,
     )
-    // Cabang luar atas
     drawLine(
         color = clawColor,
         start = Offset(handX, handY),
@@ -422,7 +379,6 @@ private fun DrawScope.drawArm(
         strokeWidth = clawStroke,
         cap = StrokeCap.Round,
     )
-    // Cabang luar bawah
     drawLine(
         color = clawColor,
         start = Offset(handX, handY),

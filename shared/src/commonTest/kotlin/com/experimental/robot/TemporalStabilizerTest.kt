@@ -22,10 +22,6 @@ class TemporalStabilizerTest {
         assertEquals(RobotAction.MOVE_FORWARD, stabilizer.submit(RobotAction.MOVE_FORWARD, 0.9f, 300L).action)
     }
 
-    /**
-     * Regresi terhadap pendahulunya yang berbasis jumlah frame: dua frame yang berjarak
-     * 300 ms sudah cukup untuk mengunci. Perangkat lambat tidak lagi berarti latensi lambat.
-     */
     @Test
     fun latensi_lock_tidak_bergantung_jumlah_frame() {
         val stabilizer = stabilizer(holdMs = 300L)
@@ -42,7 +38,6 @@ class TemporalStabilizerTest {
         val stabilizer = stabilizer(holdMs = 300L)
         var now = 0L
 
-        // Bolak-balik tiap 80 ms: tidak ada kandidat yang pernah bertahan 300 ms.
         repeat(10) { index ->
             val raw = if (index % 2 == 0) RobotAction.MOVE_FORWARD else RobotAction.ROTATE_RIGHT
             assertEquals(RobotAction.IDLE, stabilizer.submit(raw, 0.9f, now).action)
@@ -54,7 +49,6 @@ class TemporalStabilizerTest {
     fun keyakinan_di_bawah_ambang_kandidat_tidak_memajukan_timer() {
         val stabilizer = stabilizer(holdMs = 300L)
 
-        // 0.6 masuk DETECTING: ditampilkan, tapi timer kandidat tidak jalan.
         stabilizer.submit(RobotAction.MOVE_FORWARD, 0.6f, 0L)
         val afterHold = stabilizer.submit(RobotAction.MOVE_FORWARD, 0.6f, 400L)
 
@@ -74,7 +68,6 @@ class TemporalStabilizerTest {
         assertEquals(RobotAction.IDLE, collapsed.action, "keyakinan di bawah 50% harus melepas lock")
     }
 
-    /** Histeresis: lock bertahan di zona DETECTING supaya tidak lepas-ambil berulang. */
     @Test
     fun lock_bertahan_saat_keyakinan_turun_tapi_belum_kolaps() {
         val stabilizer = stabilizer(holdMs = 300L)

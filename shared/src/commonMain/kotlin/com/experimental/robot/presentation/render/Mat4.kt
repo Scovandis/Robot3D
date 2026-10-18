@@ -4,19 +4,12 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-/**
- * Matriks affine 4x4 row-major untuk transformasi model/view.
- *
- * Proyeksi perspektif tidak memakai matriks ini; pembagian perspektif dilakukan
- * di [SoftwareRenderer] agar mudah dibaca dan diuji.
- */
 class Mat4(val m: FloatArray) {
 
     init {
         require(m.size == 16) { "Mat4 membutuhkan 16 elemen" }
     }
 
-    /** Komposisi: `this * other` berarti [other] diterapkan lebih dulu. */
     operator fun times(other: Mat4): Mat4 {
         val r = FloatArray(16)
         for (row in 0 until 4) {
@@ -31,7 +24,6 @@ class Mat4(val m: FloatArray) {
         return Mat4(r)
     }
 
-    /** Transformasi titik (w = 1). */
     fun transform(v: Vec3): Vec3 = Vec3(
         x = m[0] * v.x + m[1] * v.y + m[2] * v.z + m[3],
         y = m[4] * v.x + m[5] * v.y + m[6] * v.z + m[7],

@@ -6,20 +6,11 @@ import com.experimental.robot.domain.model.HandLandmarkIndex as L
 import com.experimental.robot.domain.model.HandPoint
 import kotlin.math.sqrt
 
-/**
- * Mengukur jarak antar landmark relatif terhadap **lebar tangan itu sendiri**.
- *
- * Ukuran tangan setiap orang berbeda, dan tangan yang sama terlihat berbeda besar
- * tergantung jaraknya ke kamera. Membandingkan jarak absolut antar landmark karena itu
- * tidak bisa diandalkan; membandingkan rasionya terhadap lebar telapak bisa.
- */
 object HandScaleNormalizer {
 
-    /** Lebar telapak: jarak MCP telunjuk ke MCP kelingking. */
     fun handSpan(hand: HandFrame): Float =
         if (!hand.isValid) 0f else distance(hand[L.INDEX_MCP], hand[L.PINKY_MCP])
 
-    /** Jarak antara dua landmark, dinyatakan sebagai kelipatan lebar telapak. */
     fun ratio(hand: HandFrame, from: Int, to: Int): Float {
         val span = handSpan(hand)
         if (span <= 0f) return 0f
@@ -33,18 +24,6 @@ object HandScaleNormalizer {
     }
 }
 
-/**
- * Profil gestur satu pengguna, hasil kalibrasi.
- *
- * Nilai bawaan sama dengan konstanta yang dipakai sebelum kalibrasi ada, jadi aplikasi
- * tetap jalan penuh tanpa kalibrasi - profil hanya menggeser ambang batas, bukan
- * mengaktifkan fitur.
- *
- * Tidak lagi menggeser [com.experimental.robot.domain.gesture.GestureConfig]: sejak
- * klasifikasi gestur berbasis identitas jari ([com.experimental.robot.domain.gesture.GesturePattern]),
- * tidak ada lagi ambang posisi/kemiringan tangan (bekas `crouchWristY`/`rotateDeadZoneX`)
- * yang perlu dikalibrasi per pengguna.
- */
 data class CalibrationProfile(
     val handSpan: Float = 0.18f,
     val neutralX: Float = 0.5f,
@@ -60,7 +39,6 @@ data class CalibrationProfile(
     }
 }
 
-/** Enam langkah kalibrasi, dijalankan berurutan saat aplikasi pertama dibuka. */
 enum class CalibrationStep(val instruction: String) {
     CENTER(instruction = "Letakkan tangan di tengah frame"),
     UP(instruction = "Angkat tangan ke atas"),
@@ -72,12 +50,6 @@ enum class CalibrationStep(val instruction: String) {
     val next: CalibrationStep? get() = entries.getOrNull(ordinal + 1)
 }
 
-/**
- * Mengumpulkan sampel per langkah lalu menyusun [CalibrationProfile].
- *
- * Setiap langkah dirata-rata dari banyak frame, bukan diambil dari satu frame, supaya
- * getaran tangan dan jitter deteksi tidak ikut terkalibrasi.
- */
 class CalibrationRecorder(private val minSamplesPerStep: Int = 12) {
 
     private class Accumulator {
@@ -100,7 +72,6 @@ class CalibrationRecorder(private val minSamplesPerStep: Int = 12) {
 
     private val samples = mutableMapOf<CalibrationStep, Accumulator>()
 
-    /** @return true bila langkah ini sudah punya cukup sampel untuk dilanjutkan. */
     fun record(step: CalibrationStep, hand: HandFrame?): Boolean {
         if (hand == null || !hand.isValid) return isComplete(step)
         val accumulator = samples.getOrPut(step) { Accumulator() }
@@ -114,15 +85,6 @@ class CalibrationRecorder(private val minSamplesPerStep: Int = 12) {
     fun progress(step: CalibrationStep): Float =
         ((samples[step]?.count ?: 0).toFloat() / minSamplesPerStep).coerceIn(0f, 1f)
 
-    /**
-     * Menyusun profil dari sampel yang ada. Langkah yang belum terekam jatuh ke nilai
-     * bawaan, jadi kalibrasi yang ditinggalkan separuh jalan tetap menghasilkan profil
-     * yang bisa dipakai.
-     *
-     * Langkah DOWN/LEFT/RIGHT/FIST tetap direkam untuk memandu pengguna menggerakkan
-     * tangan ke seluruh area frame (memperkaya rata-rata [CalibrationProfile.handSpan]),
-     * walau tidak lagi punya ambang posisi khusus untuk dihasilkan.
-     */
     fun build(fallback: CalibrationProfile = CalibrationProfile.DEFAULT): CalibrationProfile {
         val center = samples[CalibrationStep.CENTER]
 

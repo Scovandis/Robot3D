@@ -6,22 +6,6 @@ import com.experimental.robot.domain.model.HandPoint
 import com.experimental.robot.domain.model.RobotAction
 import kotlin.math.sqrt
 
-/**
- * Menghitung keyakinan gestur dari *margin* - seberapa jauh tiap jari melewati ambang
- * ekstensinya menuju status yang diminta pola aksi tersebut (lihat [GesturePattern]),
- * bukan sekadar lolos atau tidak.
- *
- * Pose yang persis di perbatasan menghasilkan skor mendekati nol, sehingga tidak
- * pernah terkunci; pose yang tegas menghasilkan skor mendekati satu. Inilah yang
- * membuat frame ambigu (tangan sedang berpindah pose) tersaring dengan sendirinya -
- * termasuk saat [HandGestureClassifier] jatuh ke IDLE karena kombinasi jari tidak
- * cocok pola manapun: jari yang menyimpang dari pola IDLE (kepalan) ikut menurunkan
- * skornya.
- *
- * Kejelasan dihitung sebagai **mata rantai terlemah** (`minOf`), bukan rata-rata: satu jari
- * yang ragu-ragu sudah cukup membuat seluruh gestur tidak yakin. Jempol ikut dihitung hanya
- * untuk pola yang benar-benar mensyaratkannya (lihat [GesturePattern.thumb]).
- */
 class GestureConfidenceScorer(
     private val gestureConfig: GestureConfig = GestureConfig(),
     private val config: ConfidenceConfig = ConfidenceConfig(),
@@ -48,13 +32,11 @@ class GestureConfidenceScorer(
         return (presence * parts.min()).coerceIn(0f, 1f)
     }
 
-    /** Nol tepat di ambang ekstensi, satu bila margin jauh melewatinya ke arah [open] yang diminta. */
     private fun fingerClarity(hand: HandFrame, tip: Int, pip: Int, open: Boolean): Float {
         val margin = (hand[pip].y - gestureConfig.fingerExtensionMargin) - hand[tip].y
         return ramp(if (open) margin else -margin, config.extensionSpan)
     }
 
-    /** Setara [fingerClarity], tapi untuk jempol yang dideteksi lewat rasio jarak ke pergelangan. */
     private fun thumbClarity(hand: HandFrame, open: Boolean): Float {
         val wrist = hand[L.WRIST]
         val tipDistance = distance(hand[L.THUMB_TIP], wrist)

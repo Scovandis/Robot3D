@@ -20,12 +20,6 @@ import com.google.mediapipe.tasks.vision.core.RunningMode
 import com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker
 import com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarkerResult
 
-/**
- * Adapter MediaPipe Hand Landmarker (mode LIVE_STREAM) untuk pipeline CameraX.
- *
- * Tanggung jawabnya hanya konversi frame -> 21 landmark ternormalisasi lalu
- * menerbitkannya ke [HandLandmarkStream]. Semua logika gestur tetap di commonMain.
- */
 class HandLandmarkerDetector(
     private val context: Context,
     private val stream: HandLandmarkStream,
@@ -34,19 +28,10 @@ class HandLandmarkerDetector(
     private var landmarker: HandLandmarker? = null
     private var lastTimestampMs = 0L
 
-    /** Laju frame yang masuk dari kamera - beda dari laju hasil deteksi. */
     private val cameraRate = FrameRateMeter()
 
-    /**
-     * Bitmap perantara yang dipakai ulang antar frame.
-     *
-     * Sebelumnya setiap frame mengalokasikan bitmap seukuran `rowStride` dari nol.
-     * Pada 30 FPS itu berarti puluhan megabita per detik yang harus dikumpulkan GC,
-     * dan tekanan GC itulah yang ikut menahan laju deteksi.
-     */
     private var scratch: Bitmap? = null
 
-    /** LIVE_STREAM menolak timestamp yang tidak naik, jadi dipaksa monoton. */
     private fun nextTimestampMs(): Long {
         val now = SystemClock.uptimeMillis()
         lastTimestampMs = if (now > lastTimestampMs) now else lastTimestampMs + 1
@@ -84,14 +69,7 @@ class HandLandmarkerDetector(
         }
     }
 
-    /**
-     * Kirim satu frame kamera ke detektor secara asinkron.
-     *
-     * @param mirrorHorizontally true untuk kamera depan agar koordinat X sesuai
-     *        dengan preview yang dilihat pengguna (preview kamera depan di-mirror).
-     */
     fun detect(imageProxy: ImageProxy, mirrorHorizontally: Boolean) {
-        // Diukur sebelum apa pun dibuang, supaya angkanya benar-benar laju kamera.
         stream.publishCameraFps(cameraRate.tick(SystemClock.uptimeMillis()))
 
         val detector = landmarker
@@ -123,15 +101,6 @@ class HandLandmarkerDetector(
         stream.publishStatus(TrackerStatus.Idle)
     }
 
-    /**
-     * Ubah [ImageProxy] (RGBA_8888) menjadi bitmap tegak sesuai orientasi perangkat.
-     *
-     * Lebar buffer dihitung dari rowStride agar padding baris tidak menggeser piksel,
-     * lalu hasilnya dipotong kembali ke lebar asli sebelum dirotasi/di-mirror.
-     *
-     * Bitmap perantara dipakai ulang; hanya hasil rotasinya yang masih dialokasikan
-     * tiap frame karena dimensinya bergantung sudut rotasi.
-     */
     private fun ImageProxy.toUprightBitmap(mirrorHorizontally: Boolean): Bitmap {
         val plane = planes[0]
         val bufferWidth = plane.rowStride / plane.pixelStride
