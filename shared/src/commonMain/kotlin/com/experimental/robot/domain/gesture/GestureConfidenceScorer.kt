@@ -33,16 +33,20 @@ class GestureConfidenceScorer(
     }
 
     private fun fingerClarity(hand: HandFrame, tip: Int, pip: Int, open: Boolean): Float {
-        val margin = (hand[pip].y - gestureConfig.fingerExtensionMargin) - hand[tip].y
+        val margin = reachRatio(hand, tip, pip) - gestureConfig.fingerExtensionRatio
         return ramp(if (open) margin else -margin, config.extensionSpan)
     }
 
     private fun thumbClarity(hand: HandFrame, open: Boolean): Float {
-        val wrist = hand[L.WRIST]
-        val tipDistance = distance(hand[L.THUMB_TIP], wrist)
-        val ipThreshold = distance(hand[L.THUMB_IP], wrist) * gestureConfig.thumbExtensionRatio
-        val margin = tipDistance - ipThreshold
+        val margin = reachRatio(hand, L.THUMB_TIP, L.THUMB_IP) - gestureConfig.thumbExtensionRatio
         return ramp(if (open) margin else -margin, config.thumbSpan)
+    }
+
+    private fun reachRatio(hand: HandFrame, tip: Int, joint: Int): Float {
+        val wrist = hand[L.WRIST]
+        val jointDistance = distance(hand[joint], wrist)
+        if (jointDistance <= 0f) return 0f
+        return distance(hand[tip], wrist) / jointDistance
     }
 
     private fun distance(a: HandPoint, b: HandPoint): Float {

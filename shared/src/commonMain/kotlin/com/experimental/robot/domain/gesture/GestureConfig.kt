@@ -1,6 +1,6 @@
 package com.experimental.robot.domain.gesture
 
 data class GestureConfig(
-    val fingerExtensionMargin: Float = 0.015f,
+    val fingerExtensionRatio: Float = 1.1f,
     val thumbExtensionRatio: Float = 1.15f,
 )

@@ -13,15 +13,15 @@ class FingerExtensionDetector(private val config: GestureConfig = GestureConfig(
         val wrist = hand[L.WRIST]
         return FingerState(
             thumb = isThumbExtended(hand, wrist),
-            index = isFingerExtended(hand, L.INDEX_TIP, L.INDEX_PIP),
-            middle = isFingerExtended(hand, L.MIDDLE_TIP, L.MIDDLE_PIP),
-            ring = isFingerExtended(hand, L.RING_TIP, L.RING_PIP),
-            pinky = isFingerExtended(hand, L.PINKY_TIP, L.PINKY_PIP),
+            index = isFingerExtended(hand, wrist, L.INDEX_TIP, L.INDEX_PIP),
+            middle = isFingerExtended(hand, wrist, L.MIDDLE_TIP, L.MIDDLE_PIP),
+            ring = isFingerExtended(hand, wrist, L.RING_TIP, L.RING_PIP),
+            pinky = isFingerExtended(hand, wrist, L.PINKY_TIP, L.PINKY_PIP),
         )
     }
 
-    private fun isFingerExtended(hand: HandFrame, tip: Int, pip: Int): Boolean =
-        hand[tip].y < hand[pip].y - config.fingerExtensionMargin
+    private fun isFingerExtended(hand: HandFrame, wrist: HandPoint, tip: Int, pip: Int): Boolean =
+        distance(hand[tip], wrist) > distance(hand[pip], wrist) * config.fingerExtensionRatio
 
     private fun isThumbExtended(hand: HandFrame, wrist: HandPoint): Boolean {
         val tipDistance = distance(hand[L.THUMB_TIP], wrist)

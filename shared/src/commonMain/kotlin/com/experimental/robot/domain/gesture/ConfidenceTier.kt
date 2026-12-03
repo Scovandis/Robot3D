@@ -4,8 +4,8 @@ data class ConfidenceConfig(
     val unknownCeiling: Float = 0.50f,
     val candidateFloor: Float = 0.75f,
     val lockFloor: Float = 0.85f,
-    val extensionSpan: Float = 0.055f,
-    val thumbSpan: Float = 0.05f,
+    val extensionSpan: Float = 0.25f,
+    val thumbSpan: Float = 0.25f,
     val neutralPresence: Float = 0.90f,
 )
 

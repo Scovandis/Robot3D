@@ -135,4 +135,46 @@ class HandGestureClassifierTest {
     fun frame_null_diabaikan() {
         assertEquals(RobotAction.IDLE, classifier.classify(null).action)
     }
+
+    @Test
+    fun tangan_miring_ke_samping_tetap_terbaca_sesuai_jumlah_jari() {
+        val upright = handWithFingers(index = true, middle = true, ring = false, pinky = false, thumb = false)
+
+        val sideways = upright.rotatedAroundWrist(degrees = 90f)
+        val result = classifier.classify(sideways)
+
+        assertEquals(RobotAction.MOVE_BACKWARD, result.action)
+        assertTrue(result.confidence >= 0.85f, "keyakinan ${result.confidence}")
+    }
+
+    @Test
+    fun tangan_jauh_dari_kamera_tetap_terkunci() {
+        val near = handWithFingers(index = true, middle = false, ring = false, pinky = false, thumb = false)
+
+        val far = near.scaledAroundWrist(factor = 0.35f)
+        val result = classifier.classify(far)
+
+        assertEquals(RobotAction.MOVE_FORWARD, result.action)
+        assertTrue(result.confidence >= 0.85f, "keyakinan ${result.confidence}")
+    }
 }
+
+private fun HandFrame.transformedAroundWrist(transform: (dx: Float, dy: Float) -> Pair<Float, Float>): HandFrame {
+    val wrist = landmarks[L.WRIST]
+    return copy(
+        landmarks = landmarks.map { point ->
+            val (dx, dy) = transform(point.x - wrist.x, point.y - wrist.y)
+            HandPoint(wrist.x + dx, wrist.y + dy, point.z)
+        },
+    )
+}
+
+private fun HandFrame.rotatedAroundWrist(degrees: Float): HandFrame {
+    val radians = degrees * kotlin.math.PI.toFloat() / 180f
+    val cos = kotlin.math.cos(radians)
+    val sin = kotlin.math.sin(radians)
+    return transformedAroundWrist { dx, dy -> (dx * cos - dy * sin) to (dx * sin + dy * cos) }
+}
+
+private fun HandFrame.scaledAroundWrist(factor: Float): HandFrame =
+    transformedAroundWrist { dx, dy -> (dx * factor) to (dy * factor) }
