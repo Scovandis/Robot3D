@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -871,7 +872,7 @@ fun PetaGesturGrid(
         }
 
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             GestureCardItem(
@@ -881,7 +882,7 @@ fun PetaGesturGrid(
                 subtitle = stringResource(RobotAction.IDLE.subtitleRes()),
                 isActive = activeAction == RobotAction.IDLE,
                 onClick = { onGestureClick(RobotAction.IDLE) },
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).fillMaxHeight(),
             )
             GestureCardItem(
                 number = "2",
@@ -890,7 +891,7 @@ fun PetaGesturGrid(
                 subtitle = stringResource(RobotAction.MOVE_FORWARD.subtitleRes()),
                 isActive = activeAction == RobotAction.MOVE_FORWARD,
                 onClick = { onGestureClick(RobotAction.MOVE_FORWARD) },
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).fillMaxHeight(),
             )
             GestureCardItem(
                 number = "3",
@@ -899,12 +900,12 @@ fun PetaGesturGrid(
                 subtitle = stringResource(RobotAction.MOVE_BACKWARD.subtitleRes()),
                 isActive = activeAction == RobotAction.MOVE_BACKWARD,
                 onClick = { onGestureClick(RobotAction.MOVE_BACKWARD) },
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).fillMaxHeight(),
             )
         }
 
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             GestureCardItem(
@@ -914,7 +915,7 @@ fun PetaGesturGrid(
                 subtitle = stringResource(RobotAction.ROTATE_LEFT.subtitleRes()),
                 isActive = activeAction == RobotAction.ROTATE_LEFT,
                 onClick = { onGestureClick(RobotAction.ROTATE_LEFT) },
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).fillMaxHeight(),
             )
             GestureCardItem(
                 number = "5",
@@ -923,7 +924,7 @@ fun PetaGesturGrid(
                 subtitle = stringResource(RobotAction.ROTATE_RIGHT.subtitleRes()),
                 isActive = activeAction == RobotAction.ROTATE_RIGHT,
                 onClick = { onGestureClick(RobotAction.ROTATE_RIGHT) },
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).fillMaxHeight(),
             )
             GestureCardItem(
                 number = "6",
@@ -932,7 +933,7 @@ fun PetaGesturGrid(
                 subtitle = stringResource(RobotAction.CROUCH.subtitleRes()),
                 isActive = activeAction == RobotAction.CROUCH,
                 onClick = { onGestureClick(RobotAction.CROUCH) },
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).fillMaxHeight(),
             )
         }
     }
@@ -962,7 +963,7 @@ private fun GestureCardItem(
 
     Column(
         modifier = modifier
-            .height(118.dp)
+            .heightIn(min = 118.dp)
             .clip(RoundedCornerShape(10.dp))
             .background(bgColor)
             .border(if (isActive) 1.5.dp else 1.dp, borderColor, RoundedCornerShape(10.dp))
@@ -974,7 +975,7 @@ private fun GestureCardItem(
         Row(modifier = Modifier.fillMaxWidth()) {
             Box(
                 modifier = Modifier
-                    .size(15.dp)
+                    .sizeIn(minWidth = 15.dp, minHeight = 15.dp)
                     .clip(RoundedCornerShape(4.dp))
                     .background(if (isActive) Color(0xFF10B981) else Color(0xFF1E293B)),
                 contentAlignment = Alignment.Center,

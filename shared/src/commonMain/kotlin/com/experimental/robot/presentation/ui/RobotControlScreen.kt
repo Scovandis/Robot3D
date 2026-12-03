@@ -79,7 +79,8 @@ fun RobotControlScreen(
                     Column(
                         modifier = Modifier
                             .width(280.dp)
-                            .fillMaxHeight(),
+                            .fillMaxHeight()
+                            .verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         KameraPreviewCard(
@@ -89,7 +90,7 @@ fun RobotControlScreen(
                         )
                         TelemetryCard(
                             state = state,
-                            modifier = Modifier.weight(1f).fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth(),
                         )
                         TipsCard(modifier = Modifier.fillMaxWidth())
                     }
@@ -121,7 +122,8 @@ fun RobotControlScreen(
                     Column(
                         modifier = Modifier
                             .width(300.dp)
-                            .fillMaxHeight(),
+                            .fillMaxHeight()
+                            .verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         PetaGesturGrid(
