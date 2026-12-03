@@ -127,126 +127,169 @@ fun TopDashboardBar(
     onMenuClick: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    Row(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
     ) {
+        if (maxWidth >= 720.dp) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                TopBarBrand(modifier = Modifier.weight(1f))
+                TopBarStatusPill(state = state)
+                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+                    TopBarActions(onSettingsClick = onSettingsClick, onMenuClick = onMenuClick)
+                }
+            }
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    TopBarBrand(modifier = Modifier.weight(1f))
+                    TopBarActions(onSettingsClick = onSettingsClick, onMenuClick = onMenuClick)
+                }
+                TopBarStatusPill(state = state, modifier = Modifier.fillMaxWidth())
+            }
+        }
+    }
+}
+
+@Composable
+private fun TopBarBrand(modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(Color(0xFF1E1438))
+                .border(1.dp, Color(0xFF8B5CF6), RoundedCornerShape(12.dp)),
+            contentAlignment = Alignment.Center,
+        ) {
+            RobotLogoIcon(modifier = Modifier.size(24.dp), color = Color(0xFFA78BFA))
+        }
+
+        Column {
+            Text(
+                text = stringResource(Res.string.top_bar_title),
+                color = RobotColors.textPrimary,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.3.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = stringResource(Res.string.top_bar_subtitle),
+                color = RobotColors.accentCyan,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun TopBarStatusPill(state: RobotUiState, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(20.dp))
+            .background(Color(0xEE0D172A))
+            .border(1.dp, Color(0xFF1E3A5F), RoundedCornerShape(20.dp))
+            .padding(horizontal = 14.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+    ) {
+        val ready = !state.halt.blocksMovement
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Color(0xFF1E1438))
-                    .border(1.dp, Color(0xFF8B5CF6), RoundedCornerShape(12.dp)),
-                contentAlignment = Alignment.Center,
-            ) {
-                RobotLogoIcon(modifier = Modifier.size(24.dp), color = Color(0xFFA78BFA))
-            }
+                    .size(7.dp)
+                    .clip(CircleShape)
+                    .background(if (ready) Color(0xFF10B981) else Color(0xFFEF4444)),
+            )
+            Text(
+                text = if (ready) stringResource(Res.string.status_system_ready) else state.halt.name,
+                color = if (ready) Color(0xFF10B981) else Color(0xFFEF4444),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                softWrap = false,
+            )
+        }
 
-            Column {
-                Text(
-                    text = stringResource(Res.string.top_bar_title),
-                    color = RobotColors.textPrimary,
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.3.sp,
-                )
-                Text(
-                    text = stringResource(Res.string.top_bar_subtitle),
-                    color = RobotColors.accentCyan,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Medium,
-                )
-            }
+        Text(text = "|", color = Color(0xFF334155), fontSize = 12.sp)
+
+        Text(
+            text = if (state.handDetected) stringResource(Res.string.status_connected) else stringResource(Res.string.status_waiting_hand),
+            color = if (state.handDetected) RobotColors.textPrimary else RobotColors.textSecondary,
+            fontSize = 12.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+
+        Text(text = "|", color = Color(0xFF334155), fontSize = 12.sp)
+
+        Row(
+            modifier = Modifier.weight(1f, fill = false),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+        ) {
+            ScreenMonitorIcon(modifier = Modifier.size(13.dp), color = RobotColors.textSecondary)
+            Text(
+                text = stringResource(Res.string.status_simulation_mode),
+                color = RobotColors.textSecondary,
+                fontSize = 12.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun TopBarActions(onSettingsClick: () -> Unit, onMenuClick: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(36.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(Color(0xFF0F1E36))
+                .border(1.dp, Color(0xFF1E3A5F), RoundedCornerShape(10.dp))
+                .clickable { onSettingsClick() },
+            contentAlignment = Alignment.Center,
+        ) {
+            GearIcon(modifier = Modifier.size(18.dp), color = RobotColors.textSecondary)
         }
 
         Box(
             modifier = Modifier
-                .clip(RoundedCornerShape(20.dp))
-                .background(Color(0xEE0D172A))
-                .border(1.dp, Color(0xFF1E3A5F), RoundedCornerShape(20.dp))
-                .padding(horizontal = 14.dp, vertical = 6.dp),
+                .size(36.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(Color(0xFF0F1E36))
+                .border(1.dp, Color(0xFF1E3A5F), RoundedCornerShape(10.dp))
+                .clickable { onMenuClick() },
+            contentAlignment = Alignment.Center,
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                val ready = !state.halt.blocksMovement
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(7.dp)
-                            .clip(CircleShape)
-                            .background(if (ready) Color(0xFF10B981) else Color(0xFFEF4444)),
-                    )
-                    Text(
-                        text = if (ready) stringResource(Res.string.status_system_ready) else state.halt.name,
-                        color = if (ready) Color(0xFF10B981) else Color(0xFFEF4444),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
-
-                Text(text = "|", color = Color(0xFF334155), fontSize = 12.sp)
-
-                Text(
-                    text = if (state.handDetected) stringResource(Res.string.status_connected) else stringResource(Res.string.status_waiting_hand),
-                    color = if (state.handDetected) RobotColors.textPrimary else RobotColors.textSecondary,
-                    fontSize = 12.sp,
-                )
-
-                Text(text = "|", color = Color(0xFF334155), fontSize = 12.sp)
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                ) {
-                    ScreenMonitorIcon(modifier = Modifier.size(13.dp), color = RobotColors.textSecondary)
-                    Text(
-                        text = stringResource(Res.string.status_simulation_mode),
-                        color = RobotColors.textSecondary,
-                        fontSize = 12.sp,
-                    )
-                }
-            }
-        }
-
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(Color(0xFF0F1E36))
-                    .border(1.dp, Color(0xFF1E3A5F), RoundedCornerShape(10.dp))
-                    .clickable { onSettingsClick() },
-                contentAlignment = Alignment.Center,
-            ) {
-                GearIcon(modifier = Modifier.size(18.dp), color = RobotColors.textSecondary)
-            }
-
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(Color(0xFF0F1E36))
-                    .border(1.dp, Color(0xFF1E3A5F), RoundedCornerShape(10.dp))
-                    .clickable { onMenuClick() },
-                contentAlignment = Alignment.Center,
-            ) {
-                HamburgerIcon(modifier = Modifier.size(18.dp), color = RobotColors.textSecondary)
-            }
+            HamburgerIcon(modifier = Modifier.size(18.dp), color = RobotColors.textSecondary)
         }
     }
 }
@@ -1313,89 +1356,129 @@ fun BottomNavigationDock(
     onTabSelect: (String) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    Row(
+    val tabs = listOf(
+        DockItem("Home", stringResource(Res.string.nav_home)) { color -> HomeNavIcon(modifier = Modifier.size(15.dp), color = color) },
+        DockItem("Calibration", stringResource(Res.string.nav_calibration)) { color -> CrosshairNavIcon(modifier = Modifier.size(15.dp), color = color) },
+        DockItem("Record", stringResource(Res.string.nav_record)) { _ ->
+            Box(
+                modifier = Modifier
+                    .size(8.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xFFEF4444)),
+            )
+        },
+        DockItem("Replay", stringResource(Res.string.nav_replay)) { color -> PlayNavIcon(modifier = Modifier.size(15.dp), color = color) },
+        DockItem("Settings", stringResource(Res.string.nav_settings)) { color -> GearIcon(modifier = Modifier.size(15.dp), color = color) },
+    )
+
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
             .background(Color(0xFF070D19))
             .border(1.dp, Color(0xFF1E3A5F), RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)),
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            DockTab(
-                label = stringResource(Res.string.nav_home),
-                isActive = currentTab == "Home",
-                onClick = { onTabSelect("Home") },
-                icon = { color -> HomeNavIcon(modifier = Modifier.size(15.dp), color = color) },
-            )
-
-            DockTab(
-                label = stringResource(Res.string.nav_calibration),
-                isActive = currentTab == "Calibration",
-                onClick = { onTabSelect("Calibration") },
-                icon = { color -> CrosshairNavIcon(modifier = Modifier.size(15.dp), color = color) },
-            )
-
+        if (maxWidth >= 720.dp) {
             Row(
                 modifier = Modifier
-                    .clickable { onTabSelect("Record") }
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(8.dp)
-                        .clip(CircleShape)
-                        .background(Color(0xFFEF4444)),
-                )
-                Text(text = stringResource(Res.string.nav_record), color = RobotColors.textSecondary, fontSize = 12.sp)
-            }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    tabs.forEach { tab ->
+                        DockTab(
+                            label = tab.label,
+                            isActive = currentTab == tab.key,
+                            onClick = { onTabSelect(tab.key) },
+                            icon = tab.icon,
+                        )
+                    }
+                }
 
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(32.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color(0xFF0F1E36))
+                            .border(1.dp, Color(0xFF1E3A5F), RoundedCornerShape(8.dp)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        RobotLogoIcon(modifier = Modifier.size(18.dp), color = RobotColors.textSecondary)
+                    }
+                    Column {
+                        Text(text = stringResource(Res.string.nav_robot_label), color = RobotColors.textSecondary, fontSize = 10.sp)
+                        Text(text = stringResource(Res.string.nav_not_connected), color = Color(0xFF94A3B8), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+        } else {
             Row(
                 modifier = Modifier
-                    .clickable { onTabSelect("Replay") }
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                    .fillMaxWidth()
+                    .padding(horizontal = 6.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                PlayNavIcon(modifier = Modifier.size(15.dp), color = RobotColors.textSecondary)
-                Text(text = stringResource(Res.string.nav_replay), color = RobotColors.textSecondary, fontSize = 12.sp)
-            }
-
-            DockTab(
-                label = stringResource(Res.string.nav_settings),
-                isActive = currentTab == "Settings",
-                onClick = { onTabSelect("Settings") },
-                icon = { color -> GearIcon(modifier = Modifier.size(15.dp), color = color) },
-            )
-        }
-
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(32.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(Color(0xFF0F1E36))
-                    .border(1.dp, Color(0xFF1E3A5F), RoundedCornerShape(8.dp)),
-                contentAlignment = Alignment.Center,
-            ) {
-                RobotLogoIcon(modifier = Modifier.size(18.dp), color = RobotColors.textSecondary)
-            }
-            Column {
-                Text(text = stringResource(Res.string.nav_robot_label), color = RobotColors.textSecondary, fontSize = 10.sp)
-                Text(text = stringResource(Res.string.nav_not_connected), color = Color(0xFF94A3B8), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                tabs.forEach { tab ->
+                    CompactDockTab(
+                        label = tab.label,
+                        isActive = currentTab == tab.key,
+                        onClick = { onTabSelect(tab.key) },
+                        icon = tab.icon,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
         }
+    }
+}
+
+private class DockItem(
+    val key: String,
+    val label: String,
+    val icon: @Composable (Color) -> Unit,
+)
+
+@Composable
+private fun CompactDockTab(
+    label: String,
+    isActive: Boolean,
+    onClick: () -> Unit,
+    icon: @Composable (Color) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val color = if (isActive) Color.White else RobotColors.textSecondary
+    Column(
+        modifier = modifier
+            .heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(if (isActive) Color(0xFF1D4ED8) else Color.Transparent)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 2.dp, vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+    ) {
+        Box(modifier = Modifier.size(15.dp), contentAlignment = Alignment.Center) {
+            icon(color)
+        }
+        Text(
+            text = label,
+            color = color,
+            fontSize = 11.sp,
+            fontWeight = if (isActive) FontWeight.Bold else FontWeight.Normal,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
