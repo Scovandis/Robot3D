@@ -59,6 +59,7 @@ fun RobotControlScreen(
             .safeDrawingPadding(),
     ) {
         val isWideScreen = maxWidth >= 860.dp
+        val stageHeight = (maxHeight * 0.38f).coerceIn(160.dp, 300.dp)
 
         Column(modifier = Modifier.fillMaxSize()) {
             TopDashboardBar(
@@ -154,7 +155,7 @@ fun RobotControlScreen(
                         state = state,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(300.dp)
+                            .height(stageHeight)
                             .clip(RoundedCornerShape(16.dp))
                             .background(Color(0xFF070D19))
                             .border(1.dp, Color(0xFF162A48), RoundedCornerShape(16.dp)),
