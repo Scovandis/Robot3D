@@ -136,5 +136,4 @@
 
     <!-- Robot3dCanvas inspection placeholder -->
     <string name="robot_3d_placeholder_title">ROBOT 3D</string>
-    <string name="robot_3d_placeholder_subtitle">Filament PBR</string>
 </resources>

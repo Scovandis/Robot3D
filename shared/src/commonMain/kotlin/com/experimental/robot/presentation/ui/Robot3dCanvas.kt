@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.Box as UiBox
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -56,7 +54,6 @@ import io.github.erkko68.filament.compose.scene.rememberEmissiveMaterialInstance
 import io.github.erkko68.filament.compose.scene.rememberSkyboxState
 import org.jetbrains.compose.resources.stringResource
 import theexcerimantal.shared.generated.resources.Res
-import theexcerimantal.shared.generated.resources.robot_3d_placeholder_subtitle
 import theexcerimantal.shared.generated.resources.robot_3d_placeholder_title
 import io.github.erkko68.filament.compose.scene.rememberTransparentColorMaterialInstance
 import io.github.erkko68.filament.compose.scene.toLinearColor
@@ -83,7 +80,7 @@ import kotlin.math.sqrt
 fun Robot3dCanvas(
     state: RobotState,
     accent: Color = Color(0xFFFF9500),
-    cameraDistance: Float = 5.2f,
+    cameraDistance: Float = 4.6f,
     modifier: Modifier = Modifier,
 ) {
     if (LocalInspectionMode.current) {
@@ -104,8 +101,8 @@ fun Robot3dCanvas(
     }
 
     val cameraState = rememberCameraState(
-        initialEye = Position(0f, 1.6f, cameraDistance),
-        initialTarget = Position(0f, 0.9f, 0f),
+        initialEye = Position(0f, 1.45f, cameraDistance),
+        initialTarget = Position(0f, 1.0f, 0f),
         initialProjection = Projection.Perspective(fovDegrees = 40.0),
     )
 
@@ -342,54 +339,23 @@ fun Robot3dCanvas(
 
         Row(
             modifier = Modifier
-                .align(Alignment.TopCenter)
-                .padding(top = 16.dp)
+                .align(Alignment.TopStart)
+                .padding(start = 12.dp, top = 12.dp)
                 .clip(RoundedCornerShape(20.dp))
                 .background(Color(0xE60D172A))
                 .border(1.dp, Color(0xFF1E3A5F), RoundedCornerShape(20.dp))
-                .padding(horizontal = 14.dp, vertical = 6.dp),
+                .padding(horizontal = 10.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Text(text = "🤖", fontSize = 13.sp)
-                Text(
-                    text = stringResource(Res.string.robot_3d_placeholder_title),
-                    color = RobotColors.textPrimary,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = FontFamily.Monospace,
-                )
-            }
-
-            UiBox(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(Color(0x2010B981))
-                    .border(1.dp, Color(0x6010B981), RoundedCornerShape(10.dp))
-                    .padding(horizontal = 8.dp, vertical = 3.dp),
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                ) {
-                    UiBox(
-                        modifier = Modifier
-                            .size(6.dp)
-                            .clip(CircleShape)
-                            .background(Color(0xFF10B981)),
-                    )
-                    Text(
-                        text = stringResource(Res.string.robot_3d_placeholder_subtitle),
-                        color = Color(0xFF10B981),
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Medium,
-                    )
-                }
-            }
+            Text(text = "🤖", fontSize = 12.sp)
+            Text(
+                text = stringResource(Res.string.robot_3d_placeholder_title),
+                color = RobotColors.textPrimary,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = FontFamily.Monospace,
+            )
         }
     }
 }
