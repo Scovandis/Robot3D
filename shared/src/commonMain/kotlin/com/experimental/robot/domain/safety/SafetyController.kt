@@ -8,7 +8,7 @@ import com.experimental.robot.domain.model.StopReason
 
 data class SafetyConfig(
     val minConfidence: Float = 0.50f,
-    val minDetectionFps: Int = 15,
+    val minDetectionFps: Int = 8,
     val obstacleStopCm: Float = 25f,
     val batteryStopPercent: Int = 15,
     val commandTimeoutMs: Long = 500L,

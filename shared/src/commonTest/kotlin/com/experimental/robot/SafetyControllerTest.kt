@@ -89,7 +89,7 @@ class SafetyControllerTest {
 
     @Test
     fun laju_deteksi_rendah_hanya_memblokir_saat_robot_diminta_bergerak() {
-        val slow = simulation.copy(detectionFps = 8)
+        val slow = simulation.copy(detectionFps = 5)
 
         val moving = controller.evaluate(forward, running, slow, nowMs = 1_000L)
         val idle = controller.evaluate(RobotCommand.STOP, running, slow, nowMs = 1_000L)
