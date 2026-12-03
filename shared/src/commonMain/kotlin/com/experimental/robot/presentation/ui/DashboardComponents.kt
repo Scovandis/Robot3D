@@ -33,6 +33,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -333,11 +334,12 @@ fun KameraPreviewCard(
                 .background(Color(0xFF070D19))
                 .border(1.dp, Color(0xFF1E3A5F), RoundedCornerShape(10.dp)),
         ) {
+            val frameAspect by stream.frameAspect.collectAsState()
             CameraFeed(stream = stream, modifier = Modifier.fillMaxSize())
             HandSkeletonOverlay(
                 landmarks = state.landmarks,
                 accent = RobotColors.forAction(state.stableAction),
-                crouchThresholdY = 0.65f,
+                frameAspect = frameAspect,
                 modifier = Modifier.fillMaxSize(),
             )
 

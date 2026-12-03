@@ -25,6 +25,14 @@ class HandLandmarkStream(
 
     private val _cameraFps = MutableStateFlow(0)
 
+    private val _frameAspect = MutableStateFlow(4f / 3f)
+
+    val frameAspect: StateFlow<Float> = _frameAspect.asStateFlow()
+
+    fun publishFrameAspect(aspect: Float) {
+        if (aspect > 0f) _frameAspect.value = aspect
+    }
+
     override val handFrames: Flow<HandFrame?> = _frames.asSharedFlow().map(smoother::smooth)
 
     override val status: StateFlow<TrackerStatus> = _status.asStateFlow()

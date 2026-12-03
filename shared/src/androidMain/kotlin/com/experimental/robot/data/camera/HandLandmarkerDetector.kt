@@ -86,6 +86,7 @@ class HandLandmarkerDetector(
             imageProxy.close()
         }
         if (bitmap == null) return
+        stream.publishFrameAspect(bitmap.width.toFloat() / bitmap.height)
 
         val mpImage: MPImage = BitmapImageBuilder(bitmap).build()
         detector.detectAsync(mpImage, nextTimestampMs())

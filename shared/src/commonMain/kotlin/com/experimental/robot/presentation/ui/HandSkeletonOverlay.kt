@@ -13,23 +13,28 @@ import com.experimental.robot.domain.model.HandPoint
 fun HandSkeletonOverlay(
     landmarks: List<HandPoint>,
     accent: Color,
-    crouchThresholdY: Float,
+    frameAspect: Float,
     modifier: Modifier = Modifier,
 ) {
     Canvas(modifier = modifier) {
-        val thresholdY = size.height * crouchThresholdY
-        drawLine(
-            color = Color(0xFFF87171).copy(alpha = 0.5f),
-            start = Offset(0f, thresholdY),
-            end = Offset(size.width, thresholdY),
-            strokeWidth = 2f,
-        )
-
         if (landmarks.size < HandLandmarkIndex.TOTAL) return@Canvas
 
+        // The preview fills this box centre-cropped, so map the frame the same way.
+        val frameWidth: Float
+        val frameHeight: Float
+        if (frameAspect > size.width / size.height) {
+            frameHeight = size.height
+            frameWidth = size.height * frameAspect
+        } else {
+            frameWidth = size.width
+            frameHeight = size.width / frameAspect
+        }
+        val left = (size.width - frameWidth) / 2f
+        val top = (size.height - frameHeight) / 2f
+
         fun point(index: Int) = Offset(
-            x = landmarks[index].x * size.width,
-            y = landmarks[index].y * size.height,
+            x = left + landmarks[index].x * frameWidth,
+            y = top + landmarks[index].y * frameHeight,
         )
 
         HandLandmarkIndex.CONNECTIONS.forEach { (from, to) ->
