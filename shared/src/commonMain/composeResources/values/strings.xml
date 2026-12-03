@@ -34,7 +34,7 @@
     <string name="telemetry_hand_position">Hand Position (X,Y)</string>
     <string name="telemetry_rotation_y">Rotation (Y)</string>
     <string name="telemetry_scale_y">Scale (Y)</string>
-    <string name="telemetry_position_z">Position Z</string>
+    <string name="telemetry_position">Position (X, Z)</string>
     <string name="telemetry_finger_count">Finger Count</string>
     <string name="telemetry_source">Source</string>
 

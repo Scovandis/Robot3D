@@ -34,7 +34,7 @@
     <string name="telemetry_hand_position">Posisi Tangan (X,Y)</string>
     <string name="telemetry_rotation_y">Rotasi (Y)</string>
     <string name="telemetry_scale_y">Skala (Y)</string>
-    <string name="telemetry_position_z">Posisi Z</string>
+    <string name="telemetry_position">Posisi (X, Z)</string>
     <string name="telemetry_finger_count">Jumlah Jari</string>
     <string name="telemetry_source">Sumber</string>
 

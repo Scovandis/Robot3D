@@ -30,7 +30,7 @@ object RobotMeshBuilder {
 
         val body = upperBody(state, accent, swing) + legs(hipY, swing)
 
-        val world = Mat4.translation(0f, 0f, state.positionZ / DEPTH_DIVISOR) *
+        val world = Mat4.translation(state.positionX / DEPTH_DIVISOR, 0f, state.positionZ / DEPTH_DIVISOR) *
             Mat4.rotationY(state.rotationY)
         return body.transformed(world)
     }
@@ -42,7 +42,7 @@ object RobotMeshBuilder {
             depth = 0.9f * squash,
             y = 0.004f,
             color = Color.Black.copy(alpha = 0.34f),
-        ).transformed(Mat4.translation(0f, 0f, state.positionZ / DEPTH_DIVISOR))
+        ).transformed(Mat4.translation(state.positionX / DEPTH_DIVISOR, 0f, state.positionZ / DEPTH_DIVISOR))
     }
 
     fun groundGrid(): List<Pair<Vec3, Vec3>> {
@@ -63,6 +63,7 @@ object RobotMeshBuilder {
 
     fun hologramPlatformLines(state: RobotState): List<HologramLine> {
         val lines = mutableListOf<HologramLine>()
+        val centerX = state.positionX / DEPTH_DIVISOR
         val centerZ = state.positionZ / DEPTH_DIVISOR
         val y = 0.006f
         val twoPi = (2 * kotlin.math.PI).toFloat()
@@ -73,8 +74,8 @@ object RobotMeshBuilder {
                 val a1 = i * step
                 val a2 = (i + 1) * step
                 lines += HologramLine(
-                    from = Vec3(kotlin.math.sin(a1) * radius, y, centerZ + kotlin.math.cos(a1) * radius),
-                    to = Vec3(kotlin.math.sin(a2) * radius, y, centerZ + kotlin.math.cos(a2) * radius),
+                    from = Vec3(centerX + kotlin.math.sin(a1) * radius, y, centerZ + kotlin.math.cos(a1) * radius),
+                    to = Vec3(centerX + kotlin.math.sin(a2) * radius, y, centerZ + kotlin.math.cos(a2) * radius),
                     color = color,
                     strokeWidth = strokeWidth,
                 )
@@ -94,8 +95,8 @@ object RobotMeshBuilder {
             val rOuter = if (isMajor) 1.58f else 1.48f
             val alpha = if (isMajor) 0.90f else 0.50f
             lines += HologramLine(
-                from = Vec3(kotlin.math.sin(angle) * rInner, y, centerZ + kotlin.math.cos(angle) * rInner),
-                to = Vec3(kotlin.math.sin(angle) * rOuter, y, centerZ + kotlin.math.cos(angle) * rOuter),
+                from = Vec3(centerX + kotlin.math.sin(angle) * rInner, y, centerZ + kotlin.math.cos(angle) * rInner),
+                to = Vec3(centerX + kotlin.math.sin(angle) * rOuter, y, centerZ + kotlin.math.cos(angle) * rOuter),
                 color = Color(0xFF00E5FF).copy(alpha = alpha),
                 strokeWidth = if (isMajor) 2.2f else 1.4f,
             )

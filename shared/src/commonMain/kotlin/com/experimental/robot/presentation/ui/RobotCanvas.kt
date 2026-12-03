@@ -29,10 +29,11 @@ private fun DrawScope.drawRobotScene(state: RobotState) {
     val depth = (1f + state.positionZ / 180f).coerceIn(0.55f, 1.6f)
     val unit = (size.minDimension / 100f) * depth
     val groundY = size.height * 0.80f
-    val centerX = size.width / 2f
+    val centerX = size.width / 2f + state.positionX * 0.35f * unit
 
     val yaw = state.rotationY * PI.toFloat() / 180f
-    val facing = sin(yaw)
+    // Same heading as the 3D view and the motion engine: world (-sin r, cos r), +Z towards the viewer.
+    val facing = -sin(yaw)
     val widthFactor = max(0.24f, abs(cos(yaw)))
 
     drawFloorGrid(groundY)
@@ -65,7 +66,7 @@ private fun DrawScope.drawHeadingArrow(
     accent: Color,
 ) {
     val tipX = centerX + facing * 26f * unit
-    val tipY = groundY + 9f * unit - forward * 5f * unit
+    val tipY = groundY + 9f * unit + forward * 5f * unit
     val baseX = centerX
     val baseY = groundY + 9f * unit
 

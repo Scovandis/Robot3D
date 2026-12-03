@@ -108,7 +108,7 @@ import theexcerimantal.shared.generated.resources.telemetry_detail
 import theexcerimantal.shared.generated.resources.telemetry_detection_fps
 import theexcerimantal.shared.generated.resources.telemetry_finger_count
 import theexcerimantal.shared.generated.resources.telemetry_hand_position
-import theexcerimantal.shared.generated.resources.telemetry_position_z
+import theexcerimantal.shared.generated.resources.telemetry_position
 import theexcerimantal.shared.generated.resources.telemetry_render_fps
 import theexcerimantal.shared.generated.resources.telemetry_rotation_y
 import theexcerimantal.shared.generated.resources.telemetry_scale_y
@@ -419,7 +419,8 @@ fun TelemetryCard(
         val wrist = state.landmarks.getOrNull(HandLandmarkIndex.WRIST)
         val posX = wrist?.let { (it.x * 100).toInt() / 100f } ?: 0.50f
         val posY = wrist?.let { (it.y * 100).toInt() / 100f } ?: 0.50f
-        val posZ = (state.robot.positionZ / 55f * 100).toInt() / 100f
+        val robotX = (state.robot.positionX / 55f * 100).toInt() / 100f
+        val robotZ = (state.robot.positionZ / 55f * 100).toInt() / 100f
         val rotY = state.robot.rotationY.toInt()
         val scaleY = (state.robot.scaleY * 100).toInt() / 100f
 
@@ -467,8 +468,8 @@ fun TelemetryCard(
             )
             TelemetryItemRow(
                 iconColor = Color(0xFF06B6D4),
-                label = stringResource(Res.string.telemetry_position_z),
-                value = "$posZ m",
+                label = stringResource(Res.string.telemetry_position),
+                value = "$robotX , $robotZ m",
                 iconType = TelemetryIconType.DISTANCE,
             )
             TelemetryItemRow(

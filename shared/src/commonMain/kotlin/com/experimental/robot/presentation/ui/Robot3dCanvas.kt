@@ -184,12 +184,13 @@ fun Robot3dCanvas(
                 receiveShadows = true,
             )
 
+            val worldX = state.positionX / 55f
             val worldZ = state.positionZ / 55f
             val swing = sin(state.walkPhase)
             val hipDrop = 0.68f * (1f - state.scaleY)
             val hipY = 0.68f - hipDrop
 
-            Group(position = Position(0f, 0.005f, worldZ)) {
+            Group(position = Position(worldX, 0.005f, worldZ)) {
                 Cylinder(
                     material = holoRingMat,
                     position = Position(0f, 0f, 0f),
@@ -217,7 +218,7 @@ fun Robot3dCanvas(
             }
 
             Group(
-                position = Position(0f, 0f, worldZ),
+                position = Position(worldX, 0f, worldZ),
                 rotation = Rotation.axisAngle(Direction.Up, degrees = -state.rotationY),
             ) {
                 // -- Torso: a rounded box, not a flat-sided cylinder --------------------------

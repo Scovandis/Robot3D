@@ -6,7 +6,9 @@ import com.experimental.robot.domain.model.RobotCommand
 import com.experimental.robot.domain.model.RobotState
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.exp
+import kotlin.math.sin
 
 data class MotionConfig(
     val forwardSpeed: Float = 26f,
@@ -24,16 +26,18 @@ class RobotMotionEngine(private val config: MotionConfig = MotionConfig()) {
     fun step(state: RobotState, action: RobotAction, deltaSeconds: Float): RobotState {
         val dt = deltaSeconds.coerceIn(0f, 0.1f)
 
-        val positionZ = when (action) {
-            RobotAction.MOVE_FORWARD -> state.positionZ + config.forwardSpeed * dt
-            RobotAction.MOVE_BACKWARD -> state.positionZ - config.backwardSpeed * dt
-            else -> state.positionZ
-        }.coerceIn(config.positionRange)
+        val rotationY = normalizeDegrees(
+            when (action) {
+                RobotAction.ROTATE_LEFT -> state.rotationY - config.rotationSpeed * dt
+                RobotAction.ROTATE_RIGHT -> state.rotationY + config.rotationSpeed * dt
+                else -> state.rotationY
+            }
+        )
 
-        val rotationY = when (action) {
-            RobotAction.ROTATE_LEFT -> state.rotationY - config.rotationSpeed * dt
-            RobotAction.ROTATE_RIGHT -> state.rotationY + config.rotationSpeed * dt
-            else -> state.rotationY
+        val distance = when (action) {
+            RobotAction.MOVE_FORWARD -> config.forwardSpeed * dt
+            RobotAction.MOVE_BACKWARD -> -config.backwardSpeed * dt
+            else -> 0f
         }
 
         val targetScaleY = if (action == RobotAction.CROUCH) config.crouchScaleY else config.standScaleY
@@ -41,9 +45,8 @@ class RobotMotionEngine(private val config: MotionConfig = MotionConfig()) {
 
         val walkPhase = advanceWalkPhase(state, action, dt)
 
-        return state.copy(
-            positionZ = positionZ,
-            rotationY = normalizeDegrees(rotationY),
+        return state.walkedAlongHeading(rotationY, distance).copy(
+            rotationY = rotationY,
             scaleY = scaleY,
             walkPhase = walkPhase,
             currentAction = action,
@@ -54,13 +57,13 @@ class RobotMotionEngine(private val config: MotionConfig = MotionConfig()) {
         val dt = deltaSeconds.coerceIn(0f, 0.1f)
 
         val speed = command.speed.coerceIn(0f, 1f)
-        val positionZ = when (command.direction) {
-            Direction.FORWARD -> state.positionZ + config.forwardSpeed * speed * dt
-            Direction.BACKWARD -> state.positionZ - config.backwardSpeed * speed * dt
-            else -> state.positionZ
-        }.coerceIn(config.positionRange)
-
         val rotationY = normalizeDegrees(state.rotationY + command.rotation * dt)
+
+        val distance = when (command.direction) {
+            Direction.FORWARD -> config.forwardSpeed * speed * dt
+            Direction.BACKWARD -> -config.backwardSpeed * speed * dt
+            else -> 0f
+        }
 
         val targetScaleY = if (command.crouch) config.crouchScaleY else config.standScaleY
         val scaleY = lerp(state.scaleY, targetScaleY, smoothingFactor(config.scaleStiffness, dt))
@@ -73,12 +76,25 @@ class RobotMotionEngine(private val config: MotionConfig = MotionConfig()) {
             if (abs(decayed) < 0.001f) 0f else decayed
         }
 
-        return state.copy(
-            positionZ = positionZ,
+        return state.walkedAlongHeading(rotationY, distance).copy(
             rotationY = rotationY,
             scaleY = scaleY,
             walkPhase = walkPhase,
             currentAction = command.toAction(),
+        )
+    }
+
+    /**
+     * Moves [distance] units along the heading the robot faces at [rotationY]. The 3D view turns
+     * the model by -rotationY about +Y and its face points down +Z, so the heading in world space
+     * is (-sin r, cos r).
+     */
+    private fun RobotState.walkedAlongHeading(rotationY: Float, distance: Float): RobotState {
+        if (distance == 0f) return this
+        val radians = rotationY * PI.toFloat() / 180f
+        return copy(
+            positionX = (positionX - sin(radians) * distance).coerceIn(config.positionRange),
+            positionZ = (positionZ + cos(radians) * distance).coerceIn(config.positionRange),
         )
     }
 

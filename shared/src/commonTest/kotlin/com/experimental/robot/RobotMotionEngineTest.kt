@@ -140,6 +140,40 @@ class RobotMotionEngineTest {
     }
 
     @Test
+    fun maju_tanpa_rotasi_hanya_bergerak_di_sumbu_z() {
+        val state = runCommand(RobotCommand(direction = Direction.FORWARD, speed = 1f), ticks = 30)
+
+        assertTrue(state.positionZ > 0f)
+        assertEquals(0f, state.positionX, 0.001f)
+    }
+
+    @Test
+    fun maju_mengikuti_arah_hadap_setelah_diputar() {
+        val turnedRight = RobotState(rotationY = 90f)
+        var state = turnedRight
+        repeat(30) { state = engine.step(state, RobotCommand(direction = Direction.FORWARD, speed = 1f), 0.016f) }
+
+        assertTrue(state.positionX < 0f, "menghadap kanan robot = -X dunia, dapat ${state.positionX}")
+        assertEquals(0f, state.positionZ, 0.001f, "tidak boleh tetap maju lurus ke kamera")
+    }
+
+    @Test
+    fun mundur_berlawanan_dengan_arah_hadap() {
+        var state = RobotState(rotationY = -90f)
+        repeat(30) { state = engine.step(state, RobotCommand(direction = Direction.BACKWARD, speed = 1f), 0.016f) }
+
+        assertTrue(state.positionX < 0f, "menghadap +X, mundur ke -X: ${state.positionX}")
+    }
+
+    @Test
+    fun posisi_x_juga_dibatasi_rentang_konfigurasi() {
+        var state = RobotState(rotationY = -90f)
+        repeat(2000) { state = engine.step(state, RobotCommand(direction = Direction.FORWARD, speed = 1f), 0.016f) }
+
+        assertEquals(config.positionRange.endInclusive, state.positionX)
+    }
+
+    @Test
     fun perintah_diam_mengembalikan_fase_langkah_ke_nol() {
         var state = runCommand(RobotCommand(direction = Direction.FORWARD, speed = 1f), ticks = 5)
         repeat(200) { state = engine.step(state, RobotCommand.STOP, 0.016f) }
