@@ -91,8 +91,6 @@ import theexcerimantal.shared.generated.resources.mode_view_title
 import theexcerimantal.shared.generated.resources.nav_home
 import theexcerimantal.shared.generated.resources.nav_calibration
 import theexcerimantal.shared.generated.resources.nav_not_connected
-import theexcerimantal.shared.generated.resources.nav_record
-import theexcerimantal.shared.generated.resources.nav_replay
 import theexcerimantal.shared.generated.resources.nav_robot_label
 import theexcerimantal.shared.generated.resources.nav_settings
 import theexcerimantal.shared.generated.resources.real_robot_label
@@ -125,7 +123,7 @@ import theexcerimantal.shared.generated.resources.view_3d_label
 fun TopDashboardBar(
     state: RobotUiState,
     onSettingsClick: () -> Unit = {},
-    onMenuClick: () -> Unit = {},
+    onMenuClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     BoxWithConstraints(
@@ -264,7 +262,7 @@ private fun TopBarStatusPill(state: RobotUiState, modifier: Modifier = Modifier)
 }
 
 @Composable
-private fun TopBarActions(onSettingsClick: () -> Unit, onMenuClick: () -> Unit) {
+private fun TopBarActions(onSettingsClick: () -> Unit, onMenuClick: (() -> Unit)?) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -281,7 +279,7 @@ private fun TopBarActions(onSettingsClick: () -> Unit, onMenuClick: () -> Unit) 
             GearIcon(modifier = Modifier.size(18.dp), color = RobotColors.textSecondary)
         }
 
-        Box(
+        if (onMenuClick != null) Box(
             modifier = Modifier
                 .size(36.dp)
                 .clip(RoundedCornerShape(10.dp))
@@ -365,7 +363,7 @@ fun KameraPreviewCard(
 @Composable
 fun TelemetryCard(
     state: RobotUiState,
-    onDetailClick: () -> Unit = {},
+    onDetailClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -394,7 +392,7 @@ fun TelemetryCard(
                 )
             }
 
-            Box(
+            if (onDetailClick != null) Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
                     .background(Color(0xFF0F1E36))
@@ -821,6 +819,7 @@ private fun EmergencyStopPanel(
 fun PetaGesturGrid(
     activeAction: RobotAction,
     onGestureClick: (RobotAction) -> Unit = {},
+    onEditClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -849,12 +848,12 @@ fun PetaGesturGrid(
                 )
             }
 
-            Box(
+            if (onEditClick != null) Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
                     .background(Color(0xFF0F1E36))
                     .border(1.dp, Color(0xFF1E3A5F), RoundedCornerShape(8.dp))
-                    .clickable { }
+                    .clickable { onEditClick() }
                     .padding(horizontal = 8.dp, vertical = 3.dp),
             ) {
                 Row(
@@ -1200,8 +1199,8 @@ fun GestureAndHandInfoCard(
 fun ModeAndViewCard(
     state: RobotUiState,
     onToggleRenderMode: () -> Unit,
-    onSelectSimulation: () -> Unit = {},
-    onSelectRealRobot: () -> Unit = {},
+    onSelectSimulation: (() -> Unit)? = null,
+    onSelectRealRobot: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -1226,7 +1225,7 @@ fun ModeAndViewCard(
         }
 
         var isSimMode by remember { mutableStateOf(true) }
-        Row(
+        if (onSelectSimulation != null && onSelectRealRobot != null) Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -1360,15 +1359,6 @@ fun BottomNavigationDock(
     val tabs = listOf(
         DockItem("Home", stringResource(Res.string.nav_home)) { color -> HomeNavIcon(modifier = Modifier.size(15.dp), color = color) },
         DockItem("Calibration", stringResource(Res.string.nav_calibration)) { color -> CrosshairNavIcon(modifier = Modifier.size(15.dp), color = color) },
-        DockItem("Record", stringResource(Res.string.nav_record)) { _ ->
-            Box(
-                modifier = Modifier
-                    .size(8.dp)
-                    .clip(CircleShape)
-                    .background(Color(0xFFEF4444)),
-            )
-        },
-        DockItem("Replay", stringResource(Res.string.nav_replay)) { color -> PlayNavIcon(modifier = Modifier.size(15.dp), color = color) },
         DockItem("Settings", stringResource(Res.string.nav_settings)) { color -> GearIcon(modifier = Modifier.size(15.dp), color = color) },
     )
 

@@ -65,7 +65,7 @@ fun RobotControlScreen(
             TopDashboardBar(
                 state = state,
                 onSettingsClick = onNavigateToSettings,
-                onMenuClick = {  },
+
             )
 
             if (isWideScreen) {
