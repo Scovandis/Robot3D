@@ -23,7 +23,7 @@ data class ControlVector(
     val inDeadZone: Boolean get() = magnitude <= 0f
 }
 
-class ControlSpace(private val config: ControlSpaceConfig = ControlSpaceConfig()) {
+class ControlSpace(private var config: ControlSpaceConfig = ControlSpaceConfig()) {
 
     private var horizontal: AxisZone = AxisZone.CENTER
     private var vertical: AxisZone = AxisZone.CENTER
@@ -36,6 +36,11 @@ class ControlSpace(private val config: ControlSpaceConfig = ControlSpaceConfig()
             vertical = vertical,
             magnitude = magnitude(x, y),
         )
+    }
+
+    fun reconfigure(transform: (ControlSpaceConfig) -> ControlSpaceConfig) {
+        config = transform(config)
+        reset()
     }
 
     fun reset() {

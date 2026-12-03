@@ -323,6 +323,7 @@ class RobotControlViewModel(
 
     fun finishCalibration() {
         calibrationProfile = calibrationRecorder.build(calibrationProfile)
+        interpreter.reconfigureControlSpace(calibrationProfile::applyTo)
         calibrationStep = null
         _uiState.update { it.copy(calibration = null) }
     }

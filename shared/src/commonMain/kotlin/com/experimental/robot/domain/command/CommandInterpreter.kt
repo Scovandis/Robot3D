@@ -71,6 +71,10 @@ class CommandInterpreter(
         )
     }
 
+    fun reconfigureControlSpace(transform: (ControlSpaceConfig) -> ControlSpaceConfig) {
+        controlSpace.reconfigure(transform)
+    }
+
     fun reset() {
         controlSpace.reset()
         speedLimiter.forceZero()
