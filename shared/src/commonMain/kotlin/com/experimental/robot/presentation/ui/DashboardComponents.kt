@@ -8,9 +8,12 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -43,6 +46,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.experimental.robot.data.HandLandmarkStream
@@ -507,163 +511,217 @@ fun CenterActionDeck(
     onReset: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    Row(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
             .background(Color(0xEE0D172A))
             .border(1.dp, Color(0xFF1E3A5F), RoundedCornerShape(16.dp))
             .padding(10.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(
-            modifier = Modifier
-                .weight(1.1f)
-                .clip(RoundedCornerShape(12.dp))
-                .background(Color(0xFF0B1426))
-                .border(1.dp, Color(0xFF1A3258), RoundedCornerShape(12.dp))
-                .padding(10.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Text(
-                text = stringResource(Res.string.current_action_label),
-                color = RobotColors.textSecondary,
-                fontSize = 9.sp,
-                fontWeight = FontWeight.Bold,
-            )
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                val actionColor = if (state.halt.blocksMovement) RobotColors.danger else RobotColors.forAction(state.stableAction)
-
-                Box(
-                    modifier = Modifier
-                        .size(38.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(actionColor.copy(alpha = 0.18f))
-                        .border(1.dp, actionColor.copy(alpha = 0.60f), RoundedCornerShape(10.dp)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    ActionDirectionIcon(action = state.stableAction, color = actionColor, modifier = Modifier.size(20.dp))
-                }
-
-                Column {
-                    Text(
-                        text = if (state.halt.blocksMovement) state.halt.name else stringResource(state.stableAction.labelRes()),
-                        color = actionColor,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-            }
-
+        if (maxWidth >= 460.dp) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                MiniProgressBar(
-                    progress = if (state.halt.blocksMovement) 0f else state.command.speed,
-                    barColor = if (state.halt.blocksMovement) RobotColors.danger else Color(0xFF00F5A0),
-                    modifier = Modifier.weight(1f).height(6.dp),
-                )
-                Text(
-                    text = "${((if (state.halt.blocksMovement) 0f else state.command.speed) * 100).toInt()}%",
-                    color = RobotColors.textPrimary,
-                    fontSize = 11.sp,
-                    fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.Bold,
+                CurrentActionPanel(state = state, modifier = Modifier.weight(1.1f))
+                CommandStatusPanel(state = state, modifier = Modifier.weight(1f))
+                EmergencyStopPanel(
+                    latched = state.latched,
+                    onEmergencyStop = onEmergencyStop,
+                    stacked = true,
+                    modifier = Modifier.weight(1.05f).heightIn(min = 84.dp),
                 )
             }
-        }
-
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .clip(RoundedCornerShape(12.dp))
-                .background(Color(0xFF0B1426))
-                .border(1.dp, Color(0xFF1A3258), RoundedCornerShape(12.dp))
-                .padding(10.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Text(
-                text = stringResource(Res.string.status_label),
-                color = RobotColors.textSecondary,
-                fontSize = 9.sp,
-                fontWeight = FontWeight.Bold,
-            )
-
-            val active = state.command.isMoving || state.command.isRotating
-            val statusLabel = when {
-                state.latched -> state.halt.name
-                state.halt == HaltMode.STOP -> stringResource(state.stopReason.labelRes())
-                active -> stringResource(Res.string.command_active)
-                else -> stringResource(Res.string.standby_idle)
-            }
-            val statusColor = when {
-                state.halt.blocksMovement -> RobotColors.danger
-                active -> Color(0xFF10B981)
-                else -> Color(0xFF38BDF8)
-            }
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(7.dp)
-                        .clip(CircleShape)
-                        .background(statusColor),
-                )
-                Text(
-                    text = statusLabel,
-                    color = statusColor,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                SpeedometerIcon(modifier = Modifier.size(24.dp), color = Color(0xFF00E5FF))
-                Column {
-                    Text(
-                        text = stringResource(Res.string.speed_label),
-                        color = RobotColors.textSecondary,
-                        fontSize = 9.sp,
-                    )
-                    Text(
-                        text = "${(state.command.speed * 100).toInt()}%",
-                        color = RobotColors.textPrimary,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = FontFamily.Monospace,
-                    )
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    CurrentActionPanel(state = state, modifier = Modifier.weight(1f).fillMaxHeight())
+                    CommandStatusPanel(state = state, modifier = Modifier.weight(1f).fillMaxHeight())
                 }
+                EmergencyStopPanel(
+                    latched = state.latched,
+                    onEmergencyStop = onEmergencyStop,
+                    stacked = false,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                )
             }
         }
+    }
+}
 
-        Box(
-            modifier = Modifier
-                .weight(1.05f)
-                .height(84.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(Color(0xFFDC2626), Color(0xFF991B1B)),
-                    ),
-                )
-                .border(1.5.dp, Color(0xFFEF4444), RoundedCornerShape(12.dp))
-                .clickable { onEmergencyStop() }
-                .padding(10.dp),
-            contentAlignment = Alignment.Center,
+@Composable
+private fun CurrentActionPanel(state: RobotUiState, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(Color(0xFF0B1426))
+            .border(1.dp, Color(0xFF1A3258), RoundedCornerShape(12.dp))
+            .padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(
+            text = stringResource(Res.string.current_action_label),
+            color = RobotColors.textSecondary,
+            fontSize = 9.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+        )
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            val actionColor = if (state.halt.blocksMovement) RobotColors.danger else RobotColors.forAction(state.stableAction)
+
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(actionColor.copy(alpha = 0.18f))
+                    .border(1.dp, actionColor.copy(alpha = 0.60f), RoundedCornerShape(10.dp)),
+                contentAlignment = Alignment.Center,
+            ) {
+                ActionDirectionIcon(action = state.stableAction, color = actionColor, modifier = Modifier.size(20.dp))
+            }
+
+            Text(
+                text = if (state.halt.blocksMovement) state.halt.name else stringResource(state.stableAction.labelRes()),
+                color = actionColor,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            MiniProgressBar(
+                progress = if (state.halt.blocksMovement) 0f else state.command.speed,
+                barColor = if (state.halt.blocksMovement) RobotColors.danger else Color(0xFF00F5A0),
+                modifier = Modifier.weight(1f).height(6.dp),
+            )
+            Text(
+                text = "${((if (state.halt.blocksMovement) 0f else state.command.speed) * 100).toInt()}%",
+                color = RobotColors.textPrimary,
+                fontSize = 11.sp,
+                fontFamily = FontFamily.Monospace,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+@Composable
+private fun CommandStatusPanel(state: RobotUiState, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(Color(0xFF0B1426))
+            .border(1.dp, Color(0xFF1A3258), RoundedCornerShape(12.dp))
+            .padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(
+            text = stringResource(Res.string.status_label),
+            color = RobotColors.textSecondary,
+            fontSize = 9.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+        )
+
+        val active = state.command.isMoving || state.command.isRotating
+        val statusLabel = when {
+            state.latched -> state.halt.name
+            state.halt == HaltMode.STOP -> stringResource(state.stopReason.labelRes())
+            active -> stringResource(Res.string.command_active)
+            else -> stringResource(Res.string.standby_idle)
+        }
+        val statusColor = when {
+            state.halt.blocksMovement -> RobotColors.danger
+            active -> Color(0xFF10B981)
+            else -> Color(0xFF38BDF8)
+        }
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(7.dp)
+                    .clip(CircleShape)
+                    .background(statusColor),
+            )
+            Text(
+                text = statusLabel,
+                color = statusColor,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            SpeedometerIcon(modifier = Modifier.size(24.dp), color = Color(0xFF00E5FF))
+            Column {
+                Text(
+                    text = stringResource(Res.string.speed_label),
+                    color = RobotColors.textSecondary,
+                    fontSize = 9.sp,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+                Text(
+                    text = "${(state.command.speed * 100).toInt()}%",
+                    color = RobotColors.textPrimary,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.Monospace,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun EmergencyStopPanel(
+    latched: Boolean,
+    onEmergencyStop: () -> Unit,
+    stacked: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(Color(0xFFDC2626), Color(0xFF991B1B)),
+                ),
+            )
+            .border(1.5.dp, Color(0xFFEF4444), RoundedCornerShape(12.dp))
+            .clickable { onEmergencyStop() }
+            .padding(10.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        val title = stringResource(Res.string.emergency_stop_title)
+        val hint = if (latched) stringResource(Res.string.emergency_stop_hint_locked) else stringResource(Res.string.emergency_stop_hint_active)
+        if (stacked) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
@@ -671,17 +729,40 @@ fun CenterActionDeck(
                 WarningTriangleIcon(modifier = Modifier.size(24.dp), color = Color.White)
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = stringResource(Res.string.emergency_stop_title),
+                    text = title,
                     color = Color.White,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Black,
                     letterSpacing = 0.5.sp,
+                    textAlign = TextAlign.Center,
                 )
                 Text(
-                    text = if (state.latched) stringResource(Res.string.emergency_stop_hint_locked) else stringResource(Res.string.emergency_stop_hint_active),
+                    text = hint,
                     color = Color.White.copy(alpha = 0.85f),
                     fontSize = 9.sp,
+                    textAlign = TextAlign.Center,
                 )
+            }
+        } else {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                WarningTriangleIcon(modifier = Modifier.size(24.dp), color = Color.White)
+                Column {
+                    Text(
+                        text = title,
+                        color = Color.White,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = 0.5.sp,
+                    )
+                    Text(
+                        text = hint,
+                        color = Color.White.copy(alpha = 0.85f),
+                        fontSize = 10.sp,
+                    )
+                }
             }
         }
     }

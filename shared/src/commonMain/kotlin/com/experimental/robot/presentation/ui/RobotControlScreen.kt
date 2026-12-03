@@ -109,6 +109,12 @@ fun RobotControlScreen(
                                 .border(1.dp, Color(0xFF162A48), RoundedCornerShape(16.dp)),
                         )
 
+                        CenterActionDeck(
+                            state = state,
+                            onEmergencyStop = viewModel::onEmergencyStop,
+                            onReset = viewModel::resetRobot,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
                     }
 
                     Column(
