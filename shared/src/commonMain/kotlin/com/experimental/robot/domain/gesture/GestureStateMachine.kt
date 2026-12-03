@@ -121,6 +121,11 @@ class GestureStateMachine(private val config: GestureMachineConfig = GestureMach
         }
     }
 
+    fun forgetHand() {
+        lastHandSeenMs = null
+        wasLocked = false
+    }
+
     fun reset() {
         latched = HaltMode.RUNNING
         latchedReason = StopReason.NONE

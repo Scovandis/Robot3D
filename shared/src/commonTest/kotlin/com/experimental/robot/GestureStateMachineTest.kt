@@ -166,4 +166,27 @@ class GestureStateMachineTest {
         assertEquals(GesturePhase.GESTURE_CANDIDATE, state.phase)
         assertEquals(HaltMode.RUNNING, state.halt)
     }
+
+    @Test
+    fun lupakan_tangan_mencegah_safety_lock_palsu_setelah_mode_manual_dilepas() {
+        val machine = machine()
+        machine.update(locked(RobotAction.MOVE_FORWARD, 0L), nowMs = 0L)
+
+        machine.forgetHand()
+        val state = machine.update(PerceptionSnapshot(frameAtMs = 5_000L), nowMs = 5_000L)
+
+        assertEquals(HaltMode.STOP, state.halt)
+        assertEquals(StopReason.NO_HAND, state.reason)
+    }
+
+    @Test
+    fun lupakan_tangan_tidak_membuka_latch_darurat() {
+        val machine = machine()
+        machine.update(locked(RobotAction.MOVE_FORWARD, 0L).copy(emergencyTriggered = true), nowMs = 0L)
+
+        machine.forgetHand()
+        val state = machine.update(locked(RobotAction.MOVE_FORWARD, 16L), nowMs = 16L)
+
+        assertEquals(HaltMode.EMERGENCY_STOP, state.halt)
+    }
 }

@@ -139,7 +139,7 @@ class RobotControlViewModel(
         _uiState.update { current ->
             current.copy(
                 rawAction = result.action,
-                stableAction = stabilized.action,
+                stableAction = manualAction ?: stabilized.action,
                 confidence = stabilized.confidence,
                 confidenceTier = stabilized.tier,
                 stabilityMs = stabilized.stableMs,
@@ -191,6 +191,7 @@ class RobotControlViewModel(
                 action = action,
                 tier = ConfidenceTier.LOCKED,
                 confidence = 1f,
+                emergencyTriggered = snapshot.emergencyTriggered,
                 frameAtMs = now,
             )
         } ?: snapshot
@@ -213,7 +214,7 @@ class RobotControlViewModel(
             machine = machine,
             signals = SafetySignals(
                 confidence = perception.confidence,
-                detectionFps = _uiState.value.frameRates.detection,
+                detectionFps = if (manualAction != null) 0 else _uiState.value.frameRates.detection,
                 requireRobotLink = false,
             ),
             nowMs = now,
@@ -236,6 +237,14 @@ class RobotControlViewModel(
         }
     }
 
+    fun onGestureCardClicked(action: RobotAction) {
+        if (action == RobotAction.IDLE || action == manualAction) {
+            onManualActionReleased()
+        } else {
+            onManualActionPressed(action)
+        }
+    }
+
     fun onManualActionPressed(action: RobotAction) {
         manualAction = action
         _uiState.update { it.copy(manualOverride = true, stableAction = action) }
@@ -243,6 +252,7 @@ class RobotControlViewModel(
 
     fun onManualActionReleased() {
         manualAction = null
+        stateMachine.forgetHand()
         _uiState.update { it.copy(manualOverride = false, stableAction = RobotAction.IDLE) }
     }
 

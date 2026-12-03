@@ -126,7 +126,7 @@ fun RobotControlScreen(
                         PetaGesturGrid(
                             activeAction = state.stableAction,
                             onGestureClick = { action ->
-                                viewModel.onManualActionPressed(action)
+                                viewModel.onGestureCardClicked(action)
                             },
                             modifier = Modifier.fillMaxWidth(),
                         )
@@ -175,7 +175,7 @@ fun RobotControlScreen(
 
                     PetaGesturGrid(
                         activeAction = state.stableAction,
-                        onGestureClick = { action -> viewModel.onManualActionPressed(action) },
+                        onGestureClick = { action -> viewModel.onGestureCardClicked(action) },
                         modifier = Modifier.fillMaxWidth(),
                     )
 
