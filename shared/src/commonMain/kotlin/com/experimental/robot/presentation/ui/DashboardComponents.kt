@@ -442,7 +442,7 @@ fun TelemetryCard(
             TelemetryItemRow(
                 iconColor = Color(0xFF8B5CF6),
                 label = stringResource(Res.string.telemetry_render_fps),
-                value = "${state.frameRates.render.coerceAtLeast(60)} fps",
+                value = "${state.frameRates.render} fps",
                 iconType = TelemetryIconType.RENDER,
             )
             TelemetryItemRow(
