@@ -10,6 +10,7 @@ import com.experimental.robot.domain.model.RobotCommand
 data class CommandInterpreterConfig(
     val rotationDegreesPerSecond: Float = 90f,
     val minRotationMagnitude: Float = 0.35f,
+    val minMoveMagnitude: Float = 0.5f,
     val fallbackMagnitude: Float = 0.7f,
 )
 
@@ -42,7 +43,7 @@ class CommandInterpreter(
         val targetMagnitude = when {
             halted || releasing -> 0f
             action.isRotating -> maxOf(vector.magnitude, config.minRotationMagnitude)
-            action.isMoving -> vector.magnitude
+            action.isMoving -> maxOf(vector.magnitude, config.minMoveMagnitude)
             else -> 0f
         }
 

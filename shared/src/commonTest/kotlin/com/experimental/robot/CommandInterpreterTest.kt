@@ -59,12 +59,12 @@ class CommandInterpreterTest {
     }
 
     @Test
-    fun kecepatan_datang_dari_posisi_bukan_dari_gestur() {
+    fun gestur_maju_langsung_bergerak_dan_posisi_tangan_menambah_kecepatan() {
         val fast = settle(interpreter(), active(RobotAction.MOVE_FORWARD), far)
-        val still = settle(interpreter(), active(RobotAction.MOVE_FORWARD), center)
+        val base = settle(interpreter(), active(RobotAction.MOVE_FORWARD), center)
 
         assertTrue(fast.speed > 0.8f, "tangan jauh dari pusat: ${fast.speed}")
-        assertEquals(0f, still.speed, "tangan di dead zone: tidak bergerak walau gestur MAJU")
+        assertEquals(0.5f, base.speed, 0.01f, "tangan di dead zone: tetap bergerak dengan kecepatan dasar")
     }
 
     @Test
