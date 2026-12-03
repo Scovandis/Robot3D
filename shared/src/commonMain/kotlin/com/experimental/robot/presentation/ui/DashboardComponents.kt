@@ -269,26 +269,26 @@ private fun TopBarActions(onSettingsClick: () -> Unit, onMenuClick: (() -> Unit)
     ) {
         Box(
             modifier = Modifier
-                .size(36.dp)
-                .clip(RoundedCornerShape(10.dp))
+                .size(48.dp)
+                .clip(RoundedCornerShape(12.dp))
                 .background(Color(0xFF0F1E36))
-                .border(1.dp, Color(0xFF1E3A5F), RoundedCornerShape(10.dp))
+                .border(1.dp, Color(0xFF1E3A5F), RoundedCornerShape(12.dp))
                 .clickable { onSettingsClick() },
             contentAlignment = Alignment.Center,
         ) {
-            GearIcon(modifier = Modifier.size(18.dp), color = RobotColors.textSecondary)
+            GearIcon(modifier = Modifier.size(22.dp), color = RobotColors.textSecondary)
         }
 
         if (onMenuClick != null) Box(
             modifier = Modifier
-                .size(36.dp)
-                .clip(RoundedCornerShape(10.dp))
+                .size(48.dp)
+                .clip(RoundedCornerShape(12.dp))
                 .background(Color(0xFF0F1E36))
-                .border(1.dp, Color(0xFF1E3A5F), RoundedCornerShape(10.dp))
+                .border(1.dp, Color(0xFF1E3A5F), RoundedCornerShape(12.dp))
                 .clickable { onMenuClick() },
             contentAlignment = Alignment.Center,
         ) {
-            HamburgerIcon(modifier = Modifier.size(18.dp), color = RobotColors.textSecondary)
+            HamburgerIcon(modifier = Modifier.size(22.dp), color = RobotColors.textSecondary)
         }
     }
 }
