@@ -115,7 +115,7 @@ private fun CameraPipeline(stream: HandLandmarkStream, modifier: Modifier) {
     DisposableEffect(Unit) {
         detector.setup()
         onDispose {
-            detector.close()
+            analysisExecutor.execute { detector.close() }
             analysisExecutor.shutdown()
         }
     }
@@ -150,7 +150,7 @@ private fun CameraPipeline(stream: HandLandmarkStream, modifier: Modifier) {
                 )
                 .build()
                 .apply {
-                    setAnalyzer(analysisExecutor) { imageProxy ->
+                    setAnalyzer({ task -> runCatching { analysisExecutor.execute(task) } }) { imageProxy ->
                         detector.detect(imageProxy, mirrorHorizontally = useFrontCamera)
                     }
                 }
