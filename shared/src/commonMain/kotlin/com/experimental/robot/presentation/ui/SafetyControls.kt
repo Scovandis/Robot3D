@@ -75,7 +75,7 @@ fun SafetyBanner(
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(
-            text = state.halt.name,
+            text = stringResource(state.halt.labelRes()),
             color = RobotColors.danger,
             fontSize = 13.sp,
             fontWeight = FontWeight.Bold,

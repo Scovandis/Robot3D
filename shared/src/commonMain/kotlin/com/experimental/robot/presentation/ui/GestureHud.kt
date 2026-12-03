@@ -54,7 +54,7 @@ fun ActionBadge(state: RobotUiState, modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(
-            text = if (state.halt.blocksMovement) state.halt.name else "AKSI: ${stringResource(state.stableAction.labelRes())}",
+            text = if (state.halt.blocksMovement) stringResource(state.halt.labelRes()) else "AKSI: ${stringResource(state.stableAction.labelRes())}",
             color = animatedAccent,
             fontSize = 20.sp,
             fontWeight = FontWeight.Bold,

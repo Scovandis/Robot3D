@@ -219,7 +219,7 @@ fun RobotControlScreen(
                 ) {
                     Column {
                         Text(
-                            text = stringResource(Res.string.halt_active_format, state.halt.name),
+                            text = stringResource(Res.string.halt_active_format, stringResource(state.halt.labelRes())),
                             color = Color.White,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,

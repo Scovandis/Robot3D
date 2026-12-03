@@ -224,7 +224,7 @@ private fun TopBarStatusPill(state: RobotUiState, modifier: Modifier = Modifier)
                     .background(if (ready) Color(0xFF10B981) else Color(0xFFEF4444)),
             )
             Text(
-                text = if (ready) stringResource(Res.string.status_system_ready) else state.halt.name,
+                text = if (ready) stringResource(Res.string.status_system_ready) else stringResource(state.halt.labelRes()),
                 color = if (ready) Color(0xFF10B981) else Color(0xFFEF4444),
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -639,7 +639,7 @@ private fun CurrentActionPanel(state: RobotUiState, modifier: Modifier = Modifie
             }
 
             Text(
-                text = if (state.halt.blocksMovement) state.halt.name else stringResource(state.stableAction.labelRes()),
+                text = if (state.halt.blocksMovement) stringResource(state.halt.labelRes()) else stringResource(state.stableAction.labelRes()),
                 color = actionColor,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
@@ -691,7 +691,7 @@ private fun CommandStatusPanel(state: RobotUiState, modifier: Modifier = Modifie
 
         val active = state.command.isMoving || state.command.isRotating
         val statusLabel = when {
-            state.latched -> state.halt.name
+            state.latched -> stringResource(state.halt.labelRes())
             state.halt == HaltMode.STOP -> stringResource(state.stopReason.labelRes())
             active -> stringResource(Res.string.command_active)
             else -> stringResource(Res.string.standby_idle)

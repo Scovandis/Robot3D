@@ -13,7 +13,7 @@
     <string name="top_bar_title">Gesture Robot</string>
     <string name="top_bar_subtitle">Kontrol Gestur AI</string>
     <string name="status_system_ready">Sistem Siap</string>
-    <string name="status_connected">Terhubung</string>
+    <string name="status_connected">Tangan Terdeteksi</string>
     <string name="status_waiting_hand">Menunggu Tangan</string>
     <string name="status_simulation_mode">Mode Simulasi</string>
 
@@ -93,6 +93,10 @@
 
     <!-- Robot control screen -->
     <string name="halt_active_format">%1$s AKTIF</string>
+    <string name="halt_running">BERJALAN</string>
+    <string name="halt_stop">STOP</string>
+    <string name="halt_emergency_stop">STOP DARURAT</string>
+    <string name="halt_safety_lock">KUNCI PENGAMAN</string>
     <string name="reset_robot_button">RESET ROBOT</string>
 
     <!-- Calibration steps -->
