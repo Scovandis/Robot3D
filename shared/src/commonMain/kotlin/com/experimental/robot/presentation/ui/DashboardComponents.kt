@@ -514,7 +514,7 @@ fun TelemetryCard(
             TelemetryItemRow(
                 iconColor = Color(0xFFEA580C),
                 label = stringResource(Res.string.telemetry_finger_count),
-                value = "${state.fingers.extendedCount}",
+                value = "${state.fingers.totalExtendedCount}",
                 iconType = TelemetryIconType.FINGERS,
             )
             TelemetryItemRow(
@@ -1215,7 +1215,7 @@ fun GestureAndHandInfoCard(
                 ) {
                     Text(text = stringResource(Res.string.label_fingers_open), color = RobotColors.textSecondary, fontSize = 10.sp)
                     Text(
-                        text = if (detected) "${state.fingers.extendedCount}/5" else "0/5",
+                        text = if (detected) "${state.fingers.totalExtendedCount}/5" else "0/5",
                         color = RobotColors.textPrimary,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,

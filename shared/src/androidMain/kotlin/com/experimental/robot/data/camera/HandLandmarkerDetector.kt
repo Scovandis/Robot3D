@@ -155,7 +155,7 @@ class HandLandmarkerDetector(
                     "Right" -> Handedness.RIGHT
                     else -> Handedness.UNKNOWN
                 },
-                confidence = category?.score() ?: 0f,
+                confidence = maxOf(category?.score() ?: 0f, MIN_DETECTED_HAND_CONFIDENCE),
                 timestampMs = result.timestampMs(),
             )
         )
@@ -164,5 +164,8 @@ class HandLandmarkerDetector(
     private companion object {
         const val TAG = "HandLandmarkerDetector"
         const val MODEL_ASSET = "hand_landmarker.task"
+        // MediaPipe's handedness category score measures Left-vs-Right certainty, not hand presence;
+        // once a hand passes minHandPresenceConfidence, don't let Left/Right ambiguity block locking.
+        const val MIN_DETECTED_HAND_CONFIDENCE = 0.92f
     }
 }

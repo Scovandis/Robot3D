@@ -183,7 +183,7 @@ fun TelemetryPanel(state: RobotUiState, modifier: Modifier = Modifier) {
             }
         }
         TelemetryRow("Tangan", if (state.handDetected) "TERDETEKSI (${state.handedness.name})" else "TIDAK ADA")
-        TelemetryRow("Jari terbuka", state.fingers.extendedCount.toString())
+        TelemetryRow("Jari terbuka", state.fingers.totalExtendedCount.toString())
         TelemetryRow("Gestur mentah", stringResource(state.rawAction.labelRes()))
         TelemetryRow("Keyakinan", "${(state.confidence * 100).toInt()}% ${stringResource(state.confidenceTier.labelRes())}")
         TelemetryRow("Stabilitas", "${state.stabilityMs} ms")

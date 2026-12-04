@@ -98,4 +98,30 @@ class RobotControlViewModelTest {
         vm.toggleRenderMode()
         assertEquals(RobotRenderMode.TWO_D, vm.uiState.value.renderMode)
     }
+
+    @Test
+    fun frame_kamera_lima_jari_nyata_terdeteksi_sebagai_jongkok_setelah_stabilisasi() {
+        val vm = createViewModel()
+        val landmarks = MutableList(21) { HandPoint(0.50f, 0.80f) }.apply {
+            this[0] = HandPoint(0.50f, 0.80f)
+            this[3] = HandPoint(0.32f, 0.64f)
+            this[4] = HandPoint(0.29f, 0.61f)
+            this[5] = HandPoint(0.42f, 0.58f)
+            this[6] = HandPoint(0.42f, 0.47f)
+            this[8] = HandPoint(0.42f, 0.37f)
+            this[10] = HandPoint(0.47f, 0.45f)
+            this[12] = HandPoint(0.47f, 0.34f)
+            this[14] = HandPoint(0.53f, 0.47f)
+            this[16] = HandPoint(0.53f, 0.37f)
+            this[17] = HandPoint(0.58f, 0.60f)
+            this[18] = HandPoint(0.58f, 0.51f)
+            this[20] = HandPoint(0.58f, 0.43f)
+        }
+        val frame = HandFrame(landmarks, Handedness.RIGHT, confidence = 0.96f, timestampMs = 1L)
+
+        vm.onHandFrame(frame)
+        assertEquals(RobotAction.CROUCH, vm.uiState.value.rawAction)
+        assertEquals(5, vm.uiState.value.fingers.totalExtendedCount)
+        assertTrue(vm.uiState.value.confidence >= 0.85f, "confidence ${vm.uiState.value.confidence}")
+    }
 }

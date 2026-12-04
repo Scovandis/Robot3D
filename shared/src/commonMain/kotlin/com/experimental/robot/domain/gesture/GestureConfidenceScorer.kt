@@ -2,9 +2,7 @@ package com.experimental.robot.domain.gesture
 
 import com.experimental.robot.domain.model.HandFrame
 import com.experimental.robot.domain.model.HandLandmarkIndex as L
-import com.experimental.robot.domain.model.HandPoint
 import com.experimental.robot.domain.model.RobotAction
-import kotlin.math.sqrt
 
 class GestureConfidenceScorer(
     private val gestureConfig: GestureConfig = GestureConfig(),
@@ -33,26 +31,17 @@ class GestureConfidenceScorer(
     }
 
     private fun fingerClarity(hand: HandFrame, tip: Int, pip: Int, open: Boolean): Float {
-        val margin = reachRatio(hand, tip, pip) - gestureConfig.fingerExtensionRatio
+        val margin = HandGeometry.reachRatio(hand, tip, pip) - gestureConfig.fingerExtensionRatio
         return ramp(if (open) margin else -margin, config.extensionSpan)
     }
 
     private fun thumbClarity(hand: HandFrame, open: Boolean): Float {
-        val margin = reachRatio(hand, L.THUMB_TIP, L.THUMB_IP) - gestureConfig.thumbExtensionRatio
-        return ramp(if (open) margin else -margin, config.thumbSpan)
-    }
-
-    private fun reachRatio(hand: HandFrame, tip: Int, joint: Int): Float {
-        val wrist = hand[L.WRIST]
-        val jointDistance = distance(hand[joint], wrist)
-        if (jointDistance <= 0f) return 0f
-        return distance(hand[tip], wrist) / jointDistance
-    }
-
-    private fun distance(a: HandPoint, b: HandPoint): Float {
-        val dx = a.x - b.x
-        val dy = a.y - b.y
-        return sqrt(dx * dx + dy * dy)
+        val wristMargin = HandGeometry.reachRatio(hand, L.THUMB_TIP, L.THUMB_IP) - gestureConfig.thumbExtensionRatio
+        val wristClarity = ramp(if (open) wristMargin else -wristMargin, config.thumbSpan)
+        val palmSpread = HandGeometry.thumbPalmSpreadRatio(hand) ?: return wristClarity
+        val spreadMargin = palmSpread - gestureConfig.thumbPalmSpreadRatio
+        val spreadClarity = ramp(if (open) spreadMargin else -spreadMargin, config.thumbSpreadSpan)
+        return if (open) minOf(wristClarity, spreadClarity) else maxOf(wristClarity, spreadClarity)
     }
 
     private fun ramp(value: Float, span: Float): Float =

@@ -4,6 +4,7 @@ import com.experimental.robot.domain.gesture.HandGestureClassifier
 import com.experimental.robot.domain.model.HandFrame
 import com.experimental.robot.domain.model.HandLandmarkIndex as L
 import com.experimental.robot.domain.model.HandPoint
+import com.experimental.robot.domain.model.Handedness
 import com.experimental.robot.domain.model.RobotAction
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -157,7 +158,90 @@ class HandGestureClassifierTest {
         assertEquals(RobotAction.MOVE_FORWARD, result.action)
         assertTrue(result.confidence >= 0.85f, "keyakinan ${result.confidence}")
     }
+
+    @Test
+    fun proporsi_tangan_nyata_empat_jari_jempol_melipat_terkunci_sebagai_putar_kanan() {
+        val hand = realisticOpenFourFingers(thumbAcrossPalm = true)
+
+        val result = classifier.classify(hand)
+
+        assertEquals(RobotAction.ROTATE_RIGHT, result.action)
+        assertEquals(4, result.fingers.totalExtendedCount)
+        assertTrue(result.confidence >= 0.85f, "keyakinan putar kanan ${result.confidence}")
+    }
+
+    @Test
+    fun proporsi_tangan_nyata_lima_jari_terbuka_terkunci_sebagai_jongkok() {
+        val hand = realisticOpenFourFingers(thumbAcrossPalm = false)
+
+        val result = classifier.classify(hand)
+
+        assertEquals(RobotAction.CROUCH, result.action)
+        assertEquals(5, result.fingers.totalExtendedCount)
+        assertTrue(result.confidence >= 0.85f, "keyakinan jongkok ${result.confidence}")
+    }
+
+    @Test
+    fun semua_gestur_peta_terdeteksi_identik_untuk_tangan_kiri_dan_tangan_kanan() {
+        val cases = listOf(
+            RobotAction.IDLE to realisticPose(index = false, middle = false, ring = false, pinky = false, thumbOpen = false),
+            RobotAction.MOVE_FORWARD to realisticPose(index = true, middle = false, ring = false, pinky = false, thumbOpen = false),
+            RobotAction.MOVE_BACKWARD to realisticPose(index = true, middle = true, ring = false, pinky = false, thumbOpen = false),
+            RobotAction.ROTATE_LEFT to realisticPose(index = true, middle = true, ring = true, pinky = false, thumbOpen = false),
+            RobotAction.ROTATE_RIGHT to realisticPose(index = true, middle = true, ring = true, pinky = true, thumbOpen = false),
+            RobotAction.CROUCH to realisticPose(index = true, middle = true, ring = true, pinky = true, thumbOpen = true),
+        )
+
+        cases.forEach { (expectedAction, rightHand) ->
+            val leftHand = rightHand.mirroredHorizontally().copy(handedness = Handedness.LEFT)
+
+            val rightResult = classifier.classify(rightHand)
+            val leftResult = classifier.classify(leftHand)
+
+            assertEquals(expectedAction, rightResult.action, "tangan kanan untuk $expectedAction")
+            assertEquals(expectedAction, leftResult.action, "tangan kiri untuk $expectedAction")
+            assertTrue(rightResult.confidence >= 0.85f, "keyakinan kanan $expectedAction: ${rightResult.confidence}")
+            assertTrue(leftResult.confidence >= 0.85f, "keyakinan kiri $expectedAction: ${leftResult.confidence}")
+        }
+    }
 }
+
+private fun realisticOpenFourFingers(thumbAcrossPalm: Boolean): HandFrame =
+    realisticPose(index = true, middle = true, ring = true, pinky = true, thumbOpen = !thumbAcrossPalm)
+
+private fun realisticPose(
+    index: Boolean,
+    middle: Boolean,
+    ring: Boolean,
+    pinky: Boolean,
+    thumbOpen: Boolean,
+): HandFrame {
+    val points = MutableList(L.TOTAL) { HandPoint(0.50f, 0.80f) }
+    points[L.WRIST] = HandPoint(0.50f, 0.80f)
+
+    fun setFinger(mcp: Int, pip: Int, tip: Int, x: Float, mcpY: Float, pipY: Float, extendedTipY: Float, open: Boolean) {
+        points[mcp] = HandPoint(x, mcpY)
+        points[pip] = HandPoint(x, pipY)
+        points[tip] = HandPoint(x, if (open) extendedTipY else mcpY + 0.06f)
+    }
+
+    setFinger(L.INDEX_MCP, L.INDEX_PIP, L.INDEX_TIP, 0.42f, 0.58f, 0.47f, 0.37f, index)
+    setFinger(L.MIDDLE_MCP, L.MIDDLE_PIP, L.MIDDLE_TIP, 0.47f, 0.57f, 0.45f, 0.34f, middle)
+    setFinger(L.RING_MCP, L.RING_PIP, L.RING_TIP, 0.53f, 0.58f, 0.47f, 0.37f, ring)
+    setFinger(L.PINKY_MCP, L.PINKY_PIP, L.PINKY_TIP, 0.58f, 0.60f, 0.51f, 0.43f, pinky)
+
+    if (thumbOpen) {
+        points[L.THUMB_IP] = HandPoint(0.32f, 0.64f)
+        points[L.THUMB_TIP] = HandPoint(0.29f, 0.61f)
+    } else {
+        points[L.THUMB_IP] = HandPoint(0.37f, 0.66f)
+        points[L.THUMB_TIP] = HandPoint(0.48f, 0.59f)
+    }
+    return HandFrame(landmarks = points, handedness = Handedness.RIGHT, confidence = 0.96f)
+}
+
+private fun HandFrame.mirroredHorizontally(): HandFrame =
+    transformedAroundWrist { dx, dy -> (-dx) to dy }
 
 private fun HandFrame.transformedAroundWrist(transform: (dx: Float, dy: Float) -> Pair<Float, Float>): HandFrame {
     val wrist = landmarks[L.WRIST]

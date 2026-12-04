@@ -171,4 +171,26 @@ class GestureConfidenceScorerTest {
         assertTrue(raguRagu < yakin, "$raguRagu harus di bawah $yakin")
         assertTrue(raguRagu < config.candidateFloor, "tangan yang tidak yakin tidak boleh mengunci")
     }
+
+    @Test
+    fun jempol_terlipat_melintang_telapak_memberi_keyakinan_tinggi_untuk_putar_kanan() {
+        val points = MutableList(L.TOTAL) { HandPoint(0.50f, 0.80f) }
+        points[L.WRIST] = HandPoint(0.50f, 0.80f)
+        points[L.INDEX_MCP] = HandPoint(0.42f, 0.58f)
+        points[L.INDEX_PIP] = HandPoint(0.42f, 0.47f)
+        points[L.INDEX_TIP] = HandPoint(0.42f, 0.37f)
+        points[L.MIDDLE_PIP] = HandPoint(0.47f, 0.45f)
+        points[L.MIDDLE_TIP] = HandPoint(0.47f, 0.34f)
+        points[L.RING_PIP] = HandPoint(0.53f, 0.47f)
+        points[L.RING_TIP] = HandPoint(0.53f, 0.37f)
+        points[L.PINKY_MCP] = HandPoint(0.58f, 0.60f)
+        points[L.PINKY_PIP] = HandPoint(0.58f, 0.51f)
+        points[L.PINKY_TIP] = HandPoint(0.58f, 0.43f)
+        points[L.THUMB_IP] = HandPoint(0.37f, 0.66f)
+        points[L.THUMB_TIP] = HandPoint(0.48f, 0.59f)
+
+        val score = scorer.score(HandFrame(landmarks = points, confidence = 0.96f), RobotAction.ROTATE_RIGHT)
+
+        assertEquals(ConfidenceTier.LOCKED, ConfidenceTier.of(score, config), "skor putar kanan $score")
+    }
 }
