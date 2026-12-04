@@ -60,7 +60,6 @@ import io.github.erkko68.filament.compose.scene.toLinearColor
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
-import kotlin.math.max
 import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
@@ -101,14 +100,14 @@ fun Robot3dCanvas(
     }
 
     val cameraState = rememberCameraState(
-        initialEye = Position(0f, 1.45f, cameraDistance),
-        initialTarget = Position(0f, 1.0f, 0f),
-        initialProjection = Projection.Perspective(fovDegrees = 40.0),
+        initialEye = Position(0f, 1.35f, cameraDistance),
+        initialTarget = Position(0f, 0.96f, 0f),
+        initialProjection = Projection.Perspective(fovDegrees = 38.0),
     )
 
     val orbit = rememberOrbitCameraController(cameraState)
     val skybox = rememberSkyboxState(
-        initialSource = SkyboxSource.Color(Color(0xFF0B1F3B).toLinearColor())
+        initialSource = SkyboxSource.Color(Color(0xFF0A172E).toLinearColor())
     )
 
     UiBox(modifier = modifier) {
@@ -120,96 +119,121 @@ fun Robot3dCanvas(
             skyboxState = skybox,
             shadows = Shadows.Pcf,
             postProcessing = PostProcessing(
-                bloom = Bloom(strength = 0.14f),
+                bloom = Bloom(strength = 0.18f),
                 antiAliasing = AntiAliasing(fxaaEnabled = true),
             ),
         ) {
+            // Key light (warm studio top-front-right)
             DirectionalLight(
-                direction = Direction(0.45f, -1.0f, -0.6f),
-                intensity = LightIntensity.LuminousPower(95_000f),
+                direction = Direction(0.45f, -0.9f, -0.55f),
+                intensity = LightIntensity.LuminousPower(105_000f),
                 shadow = ShadowConfig(),
             )
+            // Cool fill light (left-front, prevents pitch-black joints)
             DirectionalLight(
-                direction = Direction(-0.6f, 0.35f, 0.7f),
-                intensity = LightIntensity.LuminousPower(28_000f),
+                direction = Direction(-0.75f, -0.25f, -0.55f),
+                intensity = LightIntensity.LuminousPower(46_000f),
+            )
+            // Rim light (back-top, separates dark armor & limbs from backdrop)
+            DirectionalLight(
+                direction = Direction(-0.15f, -0.45f, 0.88f),
+                intensity = LightIntensity.LuminousPower(52_000f),
             )
 
-            // -- Materials, matched to the reference sheet's exact hex swatches --------------
+            // -- Cohesive PBR palette: satin orange armor, brushed gunmetal joints, titanium trim --
             val bodyMat = rememberColorMaterialInstance(
-                color = Color(0xFFFF9F2E).toLinearColor(),
-                metallic = 0.05f,
-                roughness = 0.42f,
+                color = Color(0xFFFF9B26).toLinearColor(),
+                metallic = 0.16f,
+                roughness = 0.34f,
             )
             val jointMat = rememberColorMaterialInstance(
-                color = Color(0xFF1F2937).toLinearColor(),
-                metallic = 0.1f,
-                roughness = 0.65f,
+                color = Color(0xFF4B5C77).toLinearColor(),
+                metallic = 0.45f,
+                roughness = 0.36f,
+            )
+            val darkArmorMat = rememberColorMaterialInstance(
+                color = Color(0xFF2B394F).toLinearColor(),
+                metallic = 0.32f,
+                roughness = 0.42f,
+            )
+            val trimMat = rememberColorMaterialInstance(
+                color = Color(0xFFE2E8F0).toLinearColor(),
+                metallic = 0.38f,
+                roughness = 0.32f,
             )
             val screenMat = rememberColorMaterialInstance(
                 color = Color(0xFF060B14).toLinearColor(),
                 metallic = 0.0f,
-                roughness = 0.8f, // matte - a glossier panel throws distracting specular streaks
+                roughness = 0.8f, // matte - avoids distracting specular streaks over the face
             )
             val faceColor = if (state.currentAction == RobotAction.CROUCH) {
                 Color(0xFFFF4D4D).toLinearColor()
             } else {
                 Color(0xFF00E5FF).toLinearColor()
             }
-            val faceGlowMat = rememberEmissiveMaterialInstance(color = faceColor, intensity = 1.3f)
+            val faceGlowMat = rememberEmissiveMaterialInstance(color = faceColor, intensity = 1.05f)
             val badgeGlowMat = rememberEmissiveMaterialInstance(
                 color = accent.toLinearColor(),
-                intensity = 1.3f,
+                intensity = 1.1f,
             )
             val cyanAccentMat = rememberEmissiveMaterialInstance(
-                color = Color(0xFF00E5FF).toLinearColor(), // fixed palette cyan - ear sensors & foot lights
-                intensity = 1.1f,
+                color = Color(0xFF00E5FF).toLinearColor(),
+                intensity = 1.05f,
+            )
+            val stagePadMat = rememberColorMaterialInstance(
+                color = Color(0xFF13243F).toLinearColor(),
+                metallic = 0.28f,
+                roughness = 0.50f,
             )
             val holoRingMat = rememberTransparentColorMaterialInstance(
                 color = LinearColor(0.0f, 0.85f, 1.0f),
-                alpha = 0.45f,
+                alpha = 0.30f,
             )
             val groundMat = rememberColorMaterialInstance(
-                color = Color(0xFF0B1F3B).toLinearColor(),
-                roughness = 0.85f,
+                color = Color(0xFF09162B).toLinearColor(),
+                roughness = 0.88f,
             )
 
             Plane(
                 material = groundMat,
                 position = Position(0f, -0.01f, 0f),
-                width = 14f,
-                depth = 14f,
+                width = 16f,
+                depth = 16f,
                 receiveShadows = true,
             )
 
             val worldX = state.positionX / 55f
             val worldZ = state.positionZ / 55f
             val swing = sin(state.walkPhase)
-            val hipDrop = 0.68f * (1f - state.scaleY)
-            val hipY = 0.68f - hipDrop
+            val legScale = state.scaleY.coerceIn(0.55f, 1.05f)
+            val legLen = 0.53f * legScale
+            val hipY = 0.13f + legLen
 
-            Group(position = Position(worldX, 0.005f, worldZ)) {
+            // Showcase turntable pedestal with dark metallic center and glowing cyan outer rim
+            Group(position = Position(worldX, 0.0f, worldZ)) {
                 Cylinder(
-                    material = holoRingMat,
-                    position = Position(0f, 0f, 0f),
-                    radius = 1.35f,
-                    height = 0.004f,
-                    segments = 36,
-                    castShadows = false,
-                )
-                Cylinder(
-                    material = holoRingMat,
-                    position = Position(0f, 0.002f, 0f),
-                    radius = 0.95f,
-                    height = 0.004f,
-                    segments = 32,
-                    castShadows = false,
-                )
-                Cylinder(
-                    material = holoRingMat,
+                    material = cyanAccentMat,
                     position = Position(0f, 0.004f, 0f),
-                    radius = 0.55f,
-                    height = 0.004f,
-                    segments = 28,
+                    radius = 1.12f,
+                    height = 0.008f,
+                    segments = 42,
+                    castShadows = false,
+                )
+                Cylinder(
+                    material = stagePadMat,
+                    position = Position(0f, 0.010f, 0f),
+                    radius = 1.07f,
+                    height = 0.014f,
+                    segments = 42,
+                    castShadows = false,
+                    receiveShadows = true,
+                )
+                Cylinder(
+                    material = holoRingMat,
+                    position = Position(0f, 0.018f, 0f),
+                    radius = 0.62f,
+                    height = 0.002f,
+                    segments = 36,
                     castShadows = false,
                 )
             }
@@ -218,120 +242,216 @@ fun Robot3dCanvas(
                 position = Position(worldX, 0f, worldZ),
                 rotation = Rotation.axisAngle(Direction.Up, degrees = -state.rotationY),
             ) {
-                // -- Torso: a rounded box, not a flat-sided cylinder --------------------------
-                val torsoY = hipY + 0.26f * state.scaleY
+                // -- Pelvis & waist collar: bridges hips and chest with zero gaps --
+                RoundedBox(
+                    material = darkArmorMat,
+                    halfExtents = Scale(0.22f, 0.075f, 0.165f),
+                    roundness = 0.45f,
+                    rings = 14,
+                    segments = 20,
+                    position = Position(0f, hipY + 0.04f, 0f),
+                )
+                Cylinder(
+                    material = jointMat,
+                    position = Position(0f, hipY + 0.14f, 0f),
+                    radius = 0.155f,
+                    height = 0.09f,
+                    segments = 24,
+                )
+
+                // -- Torso / Chest Armor: substantial chibi proportions --
+                val torsoY = hipY + 0.34f
                 RoundedBox(
                     material = bodyMat,
-                    halfExtents = Scale(0.25f, 0.145f * state.scaleY, 0.19f),
-                    roundness = 0.42f,
-                    rings = 16,
-                    segments = 22,
+                    halfExtents = Scale(0.30f, 0.19f, 0.21f),
+                    roundness = 0.38f,
+                    rings = 18,
+                    segments = 24,
                     position = Position(0f, torsoY, 0f),
                 )
 
-                // Chest light - a small horizontal pill, tinted by the current gesture action.
+                // Front chest visor plate + glowing core reactor
+                RoundedBox(
+                    material = darkArmorMat,
+                    halfExtents = Scale(0.175f, 0.10f, 0.03f),
+                    roundness = 0.45f,
+                    rings = 10,
+                    segments = 16,
+                    position = Position(0f, torsoY + 0.02f, 0.195f),
+                )
                 Capsule(
                     material = badgeGlowMat,
-                    radius = 0.032f,
-                    height = 0.13f,
-                    position = Position(0f, hipY + 0.32f * state.scaleY, 0.185f),
+                    radius = 0.030f,
+                    height = 0.14f,
+                    position = Position(0f, torsoY + 0.02f, 0.222f),
                     rotation = Rotation.axisAngle(Direction.Forward, degrees = 90f),
                     castShadows = false,
                 )
 
-                // -- Head: a rounded box sitting almost flush on the torso (no visible neck,
-                // matching the reference's compact chibi proportions) -------------------------
-                val headY = hipY + 0.40f * state.scaleY + 0.58f
+                // Back thrusters / power pack so 360° orbit looks detailed from behind too
+                RoundedBox(
+                    material = darkArmorMat,
+                    halfExtents = Scale(0.17f, 0.12f, 0.06f),
+                    roundness = 0.40f,
+                    rings = 10,
+                    segments = 16,
+                    position = Position(0f, torsoY + 0.01f, -0.21f),
+                )
+                Cylinder(
+                    material = cyanAccentMat,
+                    position = Position(-0.08f, torsoY - 0.04f, -0.255f),
+                    rotation = Rotation.axisAngle(Direction.Right, degrees = 90f),
+                    radius = 0.032f,
+                    height = 0.02f,
+                    segments = 16,
+                    castShadows = false,
+                )
+                Cylinder(
+                    material = cyanAccentMat,
+                    position = Position(0.08f, torsoY - 0.04f, -0.255f),
+                    rotation = Rotation.axisAngle(Direction.Right, degrees = 90f),
+                    radius = 0.032f,
+                    height = 0.02f,
+                    segments = 16,
+                    castShadows = false,
+                )
+
+                // -- Neck collar: connects chest top (hipY + 0.53) into head bottom (hipY + 0.58) --
+                Cylinder(
+                    material = jointMat,
+                    position = Position(0f, hipY + 0.555f, 0f),
+                    radius = 0.125f,
+                    height = 0.11f,
+                    segments = 24,
+                )
+
+                // -- Head & Helmet --
+                val headY = hipY + 0.87f
                 Group(position = Position(0f, headY, 0f)) {
                     RoundedBox(
                         material = bodyMat,
-                        halfExtents = Scale(0.37f, 0.31f, 0.29f),
-                        roundness = 0.38f,
+                        halfExtents = Scale(0.36f, 0.29f, 0.28f),
+                        roundness = 0.36f,
                         rings = 22,
                         segments = 30,
                     )
 
-                    // Ear pods with a small cyan sensor ring, left & right.
-                    FilamentEarPod(isLeft = true, jointMat = jointMat, accentMat = cyanAccentMat)
-                    FilamentEarPod(isLeft = false, jointMat = jointMat, accentMat = cyanAccentMat)
+                    // Top helmet crest & glowing sensor antenna
+                    RoundedBox(
+                        material = trimMat,
+                        halfExtents = Scale(0.14f, 0.045f, 0.18f),
+                        roundness = 0.45f,
+                        rings = 10,
+                        segments = 16,
+                        position = Position(0f, 0.285f, -0.02f),
+                    )
+                    Cylinder(
+                        material = jointMat,
+                        position = Position(0f, 0.355f, -0.04f),
+                        radius = 0.022f,
+                        height = 0.10f,
+                        segments = 14,
+                    )
+                    Sphere(
+                        material = badgeGlowMat,
+                        radius = 0.042f,
+                        position = Position(0f, 0.415f, -0.04f),
+                        segments = 16,
+                        castShadows = false,
+                    )
 
-                    // Face screen panel - sized to the head's flat front (roundness < 1 keeps
-                    // that front face nearly flat, unlike a sphere), so it sits flush instead of
-                    // poking through the silhouette at an angle.
+                    // Armored ear pods with metallic bezel + glowing cyan ring
+                    FilamentEarPod(isLeft = true, jointMat = darkArmorMat, trimMat = trimMat, accentMat = cyanAccentMat)
+                    FilamentEarPod(isLeft = false, jointMat = darkArmorMat, trimMat = trimMat, accentMat = cyanAccentMat)
+
+                    // Recessed visor frame + matte dark screen
+                    RoundedBox(
+                        material = darkArmorMat,
+                        halfExtents = Scale(0.295f, 0.22f, 0.03f),
+                        roundness = 0.50f,
+                        rings = 10,
+                        segments = 16,
+                        position = Position(0f, 0f, 0.255f),
+                    )
                     RoundedBox(
                         material = screenMat,
-                        halfExtents = Scale(0.27f, 0.205f, 0.025f),
+                        halfExtents = Scale(0.265f, 0.19f, 0.022f),
                         roundness = 0.55f,
                         rings = 10,
                         segments = 16,
-                        position = Position(0f, 0.0f, 0.27f),
+                        position = Position(0f, 0f, 0.275f),
                     )
 
-                    // Happy closed eyes - a small upward-bowed arc each ("⌒"), matching the
-                    // reference's curved expression instead of plain dots.
-                    ArcTube(
+                    // Expressive glowing eyes + separated smile so eyes & mouth read distinctly
+                    Capsule(
                         material = faceGlowMat,
-                        arcRadius = 0.085f,
-                        tubeRadius = 0.016f,
-                        arcDegrees = 110f,
-                        position = Position(-0.105f, 0.045f, 0.30f),
+                        radius = 0.028f,
+                        height = 0.055f,
+                        position = Position(-0.105f, 0.058f, 0.296f),
+                        castShadows = false,
+                    )
+                    Capsule(
+                        material = faceGlowMat,
+                        radius = 0.028f,
+                        height = 0.055f,
+                        position = Position(0.105f, 0.058f, 0.296f),
                         castShadows = false,
                     )
                     ArcTube(
                         material = faceGlowMat,
-                        arcRadius = 0.085f,
+                        arcRadius = 0.115f,
                         tubeRadius = 0.016f,
-                        arcDegrees = 110f,
-                        position = Position(0.105f, 0.045f, 0.30f),
-                        castShadows = false,
-                    )
-
-                    // Smile - a wider arc, flipped into a "⌣" curve.
-                    ArcTube(
-                        material = faceGlowMat,
-                        arcRadius = 0.16f,
-                        tubeRadius = 0.02f,
-                        arcDegrees = 110f,
-                        position = Position(0f, -0.06f, 0.30f),
+                        arcDegrees = 95f,
+                        position = Position(0f, -0.092f, 0.298f),
                         rotation = Rotation.axisAngle(Direction.Right, degrees = 180f),
                         castShadows = false,
                     )
                 }
 
-                val shoulderY = hipY + 0.40f * state.scaleY + 0.16f
+                // -- Connected Arms (seated into torso shoulder sockets at y = hipY + 0.42f) --
+                val shoulderY = hipY + 0.42f
                 FilamentRobotArm(
                     isLeft = true,
                     shoulderY = shoulderY,
                     swing = swing,
-                    scaleY = state.scaleY,
                     bodyMat = bodyMat,
                     jointMat = jointMat,
+                    armorMat = darkArmorMat,
+                    trimMat = trimMat,
+                    accentMat = cyanAccentMat,
                 )
                 FilamentRobotArm(
                     isLeft = false,
                     shoulderY = shoulderY,
                     swing = -swing,
-                    scaleY = state.scaleY,
                     bodyMat = bodyMat,
                     jointMat = jointMat,
+                    armorMat = darkArmorMat,
+                    trimMat = trimMat,
+                    accentMat = cyanAccentMat,
                 )
 
+                // -- Connected Legs & Boots (single kinematic chain per leg) --
                 FilamentRobotLeg(
                     isLeft = true,
                     hipY = hipY,
+                    legLen = legLen,
                     swing = swing,
-                    scaleY = state.scaleY,
                     bodyMat = bodyMat,
                     jointMat = jointMat,
+                    armorMat = darkArmorMat,
+                    trimMat = trimMat,
                     accentMat = cyanAccentMat,
                 )
                 FilamentRobotLeg(
                     isLeft = false,
                     hipY = hipY,
+                    legLen = legLen,
                     swing = -swing,
-                    scaleY = state.scaleY,
                     bodyMat = bodyMat,
                     jointMat = jointMat,
+                    armorMat = darkArmorMat,
+                    trimMat = trimMat,
                     accentMat = cyanAccentMat,
                 )
             }
@@ -643,23 +763,32 @@ private fun FilamentSceneScope.Capsule(
 private fun FilamentSceneScope.FilamentEarPod(
     isLeft: Boolean,
     jointMat: MaterialInstance,
+    trimMat: MaterialInstance,
     accentMat: MaterialInstance,
 ) {
     val sign = if (isLeft) -1f else 1f
     Cylinder(
-        material = jointMat,
-        position = Position(sign * 0.42f, 0f, 0f),
+        material = trimMat,
+        position = Position(sign * 0.355f, 0f, 0f),
         rotation = Rotation.axisAngle(Direction.Forward, degrees = 90f),
-        radius = 0.12f,
-        height = 0.11f,
-        segments = 20,
+        radius = 0.125f,
+        height = 0.04f,
+        segments = 22,
+    )
+    Cylinder(
+        material = jointMat,
+        position = Position(sign * 0.405f, 0f, 0f),
+        rotation = Rotation.axisAngle(Direction.Forward, degrees = 90f),
+        radius = 0.115f,
+        height = 0.08f,
+        segments = 22,
     )
     Cylinder(
         material = accentMat,
-        position = Position(sign * 0.475f, 0f, 0f),
+        position = Position(sign * 0.448f, 0f, 0f),
         rotation = Rotation.axisAngle(Direction.Forward, degrees = 90f),
-        radius = 0.05f,
-        height = 0.01f,
+        radius = 0.055f,
+        height = 0.012f,
         segments = 20,
         castShadows = false,
     )
@@ -670,48 +799,76 @@ private fun FilamentSceneScope.FilamentRobotArm(
     isLeft: Boolean,
     shoulderY: Float,
     swing: Float,
-    scaleY: Float,
     bodyMat: MaterialInstance,
     jointMat: MaterialInstance,
+    armorMat: MaterialInstance,
+    trimMat: MaterialInstance,
+    accentMat: MaterialInstance,
 ) {
     val sign = if (isLeft) -1f else 1f
-    val shoulderX = sign * 0.35f
+    val shoulderX = sign * 0.34f
     val armSwingAngle = swing * 24f
+
+    // Shoulder socket embedded into the torso flank
+    Cylinder(
+        material = jointMat,
+        position = Position(sign * 0.29f, shoulderY, 0f),
+        rotation = Rotation.axisAngle(Direction.Forward, degrees = 90f),
+        radius = 0.075f,
+        height = 0.09f,
+        segments = 18,
+    )
 
     Group(
         position = Position(shoulderX, shoulderY, 0f),
         rotation = Rotation.axisAngle(Direction.Right, degrees = armSwingAngle),
     ) {
-        // Shoulder ball joint.
-        Sphere(material = jointMat, radius = 0.095f, position = Position(0f, 0f, 0f))
+        // Shoulder pauldron & ball joint
+        Sphere(material = jointMat, radius = 0.088f, position = Position(0f, 0f, 0f))
+        RoundedBox(
+            material = trimMat,
+            halfExtents = Scale(0.085f, 0.055f, 0.085f),
+            roundness = 0.55f,
+            rings = 10,
+            segments = 16,
+            position = Position(sign * 0.015f, 0.03f, 0f),
+        )
 
-        // Upper arm - rounded orange pill.
+        // Upper arm
         Capsule(
             material = bodyMat,
-            radius = 0.075f,
-            height = 0.17f * scaleY,
-            position = Position(0f, -0.105f * scaleY, 0f),
+            radius = 0.070f,
+            height = 0.15f,
+            position = Position(0f, -0.105f, 0f),
         )
 
-        // Elbow joint.
-        Sphere(material = jointMat, radius = 0.065f, position = Position(0f, -0.195f * scaleY, 0f))
+        // Elbow joint
+        Sphere(material = jointMat, radius = 0.068f, position = Position(0f, -0.20f, 0f))
 
-        // Forearm - dark pill, matching the reference's darker lower arm.
+        // Forearm armor gauntlet + wrist ring
         Capsule(
-            material = jointMat,
-            radius = 0.062f,
-            height = 0.14f * scaleY,
-            position = Position(0f, -0.27f * scaleY, 0f),
+            material = armorMat,
+            radius = 0.072f,
+            height = 0.13f,
+            position = Position(0f, -0.29f, 0f),
+        )
+        Cylinder(
+            material = accentMat,
+            position = Position(0f, -0.355f, 0f),
+            radius = 0.058f,
+            height = 0.016f,
+            segments = 16,
+            castShadows = false,
         )
 
-        // Smooth mitten hand - a small rounded box, not fingers, matching the reference's grip.
+        // Rounded hand
         RoundedBox(
             material = jointMat,
-            halfExtents = Scale(0.075f, 0.065f, 0.065f),
+            halfExtents = Scale(0.070f, 0.062f, 0.068f),
             roundness = 0.55f,
             rings = 12,
             segments = 16,
-            position = Position(0f, -0.365f * scaleY, 0f),
+            position = Position(0f, -0.415f, 0f),
         )
     }
 }
@@ -720,53 +877,76 @@ private fun FilamentSceneScope.FilamentRobotArm(
 private fun FilamentSceneScope.FilamentRobotLeg(
     isLeft: Boolean,
     hipY: Float,
+    legLen: Float,
     swing: Float,
-    scaleY: Float,
     bodyMat: MaterialInstance,
     jointMat: MaterialInstance,
+    armorMat: MaterialInstance,
+    trimMat: MaterialInstance,
     accentMat: MaterialInstance,
 ) {
     val sign = if (isLeft) -1f else 1f
-    val hipX = sign * 0.18f
-    val lift = max(0f, swing) * 0.1f
-    val legSwingAngle = -swing * 18f
-    val footZ = swing * 0.16f
+    val hipX = sign * 0.165f
+    val legSwingAngle = -swing * 20f
 
-    Group(position = Position(hipX, 0f, 0f)) {
+    Group(
+        position = Position(hipX, hipY, 0f),
+        rotation = Rotation.axisAngle(Direction.Right, degrees = legSwingAngle),
+    ) {
+        // Hip ball joint seated into pelvis
+        Sphere(material = jointMat, radius = 0.082f, position = Position(0f, 0f, 0f))
+
+        // Upper thigh
+        Capsule(
+            material = bodyMat,
+            radius = 0.072f,
+            height = legLen * 0.34f,
+            position = Position(0f, -legLen * 0.24f, 0f),
+        )
+
+        // Knee joint
+        Sphere(material = jointMat, radius = 0.068f, position = Position(0f, -legLen * 0.48f, 0f))
+
+        // Lower shin armor
+        Capsule(
+            material = armorMat,
+            radius = 0.076f,
+            height = legLen * 0.34f,
+            position = Position(0f, -legLen * 0.72f, 0f),
+        )
+
+        // Ankle joint
+        Sphere(material = jointMat, radius = 0.060f, position = Position(0f, -legLen, 0f))
+
+        // Foot boot attached cleanly to ankle (counter-tilts slightly while staying locked to shin)
         Group(
-            position = Position(0f, hipY, 0f),
-            rotation = Rotation.axisAngle(Direction.Right, degrees = legSwingAngle),
+            position = Position(0f, -legLen - 0.052f, 0.025f),
+            rotation = Rotation.axisAngle(Direction.Right, degrees = -legSwingAngle * 0.7f),
         ) {
-            // Hip ball joint.
-            Sphere(material = jointMat, radius = 0.08f, position = Position(0f, 0f, 0f))
-
-            // Short, stubby orange leg - the reference's robot is squat, not long-legged.
+            RoundedBox(
+                material = armorMat,
+                halfExtents = Scale(0.115f, 0.055f, 0.15f),
+                roundness = 0.42f,
+                rings = 12,
+                segments = 18,
+                receiveShadows = true,
+            )
+            RoundedBox(
+                material = trimMat,
+                halfExtents = Scale(0.105f, 0.018f, 0.14f),
+                roundness = 0.45f,
+                rings = 8,
+                segments = 14,
+                position = Position(0f, -0.042f, 0f),
+            )
             Capsule(
-                material = bodyMat,
-                radius = 0.075f,
-                height = hipY * 0.5f,
-                position = Position(0f, -hipY * 0.3f, 0f),
+                material = accentMat,
+                radius = 0.016f,
+                height = 0.11f,
+                position = Position(0f, 0.005f, 0.148f),
+                rotation = Rotation.axisAngle(Direction.Forward, degrees = 90f),
+                castShadows = false,
             )
         }
-
-        // Dark rounded foot block with a cyan light strip on the front, as in the reference.
-        val footY = 0.095f + lift
-        RoundedBox(
-            material = jointMat,
-            halfExtents = Scale(0.12f, 0.055f, 0.145f),
-            roundness = 0.45f,
-            rings = 12,
-            segments = 18,
-            position = Position(0f, footY, footZ),
-            receiveShadows = true,
-        )
-        Capsule(
-            material = accentMat,
-            radius = 0.016f,
-            height = 0.1f,
-            position = Position(0f, footY, footZ + 0.15f),
-            rotation = Rotation.axisAngle(Direction.Forward, degrees = 90f),
-            castShadows = false,
-        )
     }
 }

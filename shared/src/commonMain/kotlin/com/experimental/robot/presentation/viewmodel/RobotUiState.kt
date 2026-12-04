@@ -15,7 +15,7 @@ import com.experimental.robot.domain.model.RobotState
 import com.experimental.robot.domain.model.StopReason
 
 object RobotStageCamera {
-    const val DEFAULT_DISTANCE = 4.6f
+    const val DEFAULT_DISTANCE = 4.2f
     const val MIN_DISTANCE = 2.4f
     const val MAX_DISTANCE = 12f
     const val ZOOM_STEP = 0.8f
