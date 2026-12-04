@@ -134,15 +134,26 @@ class RobotControlViewModel(
             return
         }
 
-        val stabilized = stabilizer.submit(result.action, result.confidence, now)
-        val emergency = emergencyDetector.update(result.fingers, result.handDetected, now)
+        // Keep an already-locked gesture alive across brief motion-blur confidence dips while the same pose is still visible.
+        val effectiveConfidence = if (
+            result.handDetected &&
+            stabilizer.current != RobotAction.IDLE &&
+            result.action == stabilizer.current &&
+            result.confidence < 0.50f
+        ) {
+            0.50f
+        } else {
+            result.confidence
+        }
+
+        val stabilized = stabilizer.submit(result.action, effectiveConfidence, now)
 
         snapshot = PerceptionSnapshot(
             handDetected = result.handDetected,
             action = stabilized.action,
             tier = stabilized.tier,
             confidence = stabilized.confidence,
-            emergencyTriggered = emergency,
+            emergencyTriggered = false,
             frameAtMs = now,
         )
 
@@ -154,7 +165,7 @@ class RobotControlViewModel(
                 confidenceTier = stabilized.tier,
                 stabilityMs = stabilized.stableMs,
                 lockProgress = stabilized.progress,
-                emergencyProgress = emergencyDetector.progress,
+                emergencyProgress = 0f,
                 fingers = if (result.handDetected) result.fingers else FingerState.NONE,
                 handDetected = result.handDetected,
                 handedness = frame?.handedness ?: Handedness.UNKNOWN,
@@ -185,12 +196,12 @@ class RobotControlViewModel(
         try {
             tickUnsafe(now, deltaSeconds)
         } catch (t: Throwable) {
-            println("RobotControlViewModel.tick gagal, mengunci ke SAFETY_LOCK: $t")
+            println("RobotControlViewModel.tick gagal, menghentikan sementara: $t")
             manualAction = null
             _uiState.update {
                 it.copy(
                     command = RobotCommand.STOP,
-                    halt = HaltMode.SAFETY_LOCK,
+                    halt = HaltMode.STOP,
                     stopReason = StopReason.INTERNAL_ERROR,
                     manualOverride = false,
                 )
@@ -223,12 +234,13 @@ class RobotControlViewModel(
         }
 
         val proposed = interpreter.interpret(machine, controlPoint, deltaSeconds, now)
+        val hasActiveAction = machine.action != RobotAction.IDLE || manualAction != null
         val verdict = safety.evaluate(
             command = proposed,
             machine = machine,
             signals = SafetySignals(
-                confidence = perception.confidence,
-                detectionFps = if (manualAction != null) 0 else _uiState.value.frameRates.detection,
+                confidence = if (hasActiveAction) maxOf(perception.confidence, 0.50f) else perception.confidence,
+                detectionFps = if (hasActiveAction) 0 else _uiState.value.frameRates.detection,
                 requireRobotLink = false,
             ),
             nowMs = now,

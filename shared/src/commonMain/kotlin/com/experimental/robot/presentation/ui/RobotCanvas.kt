@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import com.experimental.robot.domain.model.RobotAction
 import com.experimental.robot.domain.model.RobotState
+import com.experimental.robot.presentation.viewmodel.RobotStageCamera
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -20,14 +21,19 @@ import kotlin.math.max
 import kotlin.math.sin
 
 @Composable
-fun RobotCanvas(state: RobotState, modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier) { drawRobotScene(state) }
+fun RobotCanvas(
+    state: RobotState,
+    cameraDistance: Float = RobotStageCamera.DEFAULT_DISTANCE,
+    modifier: Modifier = Modifier,
+) {
+    Canvas(modifier = modifier) { drawRobotScene(state, cameraDistance) }
 }
 
-private fun DrawScope.drawRobotScene(state: RobotState) {
+private fun DrawScope.drawRobotScene(state: RobotState, cameraDistance: Float) {
     val accent = RobotColors.forAction(state.currentAction)
     val depth = (1f + state.positionZ / 180f).coerceIn(0.55f, 1.6f)
-    val unit = (size.minDimension / 100f) * depth
+    val zoomScale = (RobotStageCamera.DEFAULT_DISTANCE / cameraDistance).coerceIn(0.35f, 2.2f)
+    val unit = (size.minDimension / 100f) * depth * zoomScale
     val groundY = size.height * 0.80f
     val centerX = size.width / 2f + state.positionX * 0.35f * unit
 

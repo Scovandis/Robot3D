@@ -352,7 +352,7 @@ fun ZoomControls(
 private fun ZoomButton(label: String, onTap: () -> Unit) {
     Box(
         modifier = Modifier
-            .size(30.dp)
+            .size(36.dp)
             .clip(RoundedCornerShape(6.dp))
             .background(RobotColors.fingerOff.copy(alpha = 0.4f))
             .pointerInput(Unit) { detectTapGestures(onTap = { onTap() }) },

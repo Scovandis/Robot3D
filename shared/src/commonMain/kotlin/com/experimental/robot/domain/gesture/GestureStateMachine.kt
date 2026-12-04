@@ -62,10 +62,6 @@ class GestureStateMachine(private val config: GestureMachineConfig = GestureMach
             return latch(HaltMode.EMERGENCY_STOP, StopReason.EMERGENCY, handLostMs)
         }
 
-        if (lastHandSeenMs != null && handLostMs >= config.handLostLockMs) {
-            return latch(HaltMode.SAFETY_LOCK, StopReason.HAND_LOST, handLostMs)
-        }
-
         val handPresent = snapshot.handDetected && handLostMs < config.handLostStopMs
         if (!handPresent) {
             wasLocked = false

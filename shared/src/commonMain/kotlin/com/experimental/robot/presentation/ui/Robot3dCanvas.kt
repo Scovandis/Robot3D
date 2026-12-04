@@ -2,6 +2,7 @@ package com.experimental.robot.presentation.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box as UiBox
 import androidx.compose.foundation.layout.Row
@@ -10,11 +11,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -36,6 +42,7 @@ import io.github.erkko68.filament.compose.scene.DirectionalLight
 import io.github.erkko68.filament.compose.scene.Group
 import io.github.erkko68.filament.compose.scene.LightIntensity
 import io.github.erkko68.filament.compose.scene.LinearColor
+import io.github.erkko68.filament.compose.scene.PointLight
 import io.github.erkko68.filament.compose.scene.Position
 import io.github.erkko68.filament.compose.scene.PostProcessing
 import io.github.erkko68.filament.compose.scene.Projection
@@ -44,6 +51,7 @@ import io.github.erkko68.filament.compose.scene.Scale
 import io.github.erkko68.filament.compose.scene.ShadowConfig
 import io.github.erkko68.filament.compose.scene.Shadows
 import io.github.erkko68.filament.compose.scene.SkyboxSource
+import io.github.erkko68.filament.compose.scene.primitives.Cube
 import io.github.erkko68.filament.compose.scene.primitives.Cylinder
 import io.github.erkko68.filament.compose.scene.primitives.Mesh
 import io.github.erkko68.filament.compose.scene.primitives.Plane
@@ -80,6 +88,8 @@ fun Robot3dCanvas(
     state: RobotState,
     accent: Color = Color(0xFFFF9500),
     cameraDistance: Float = 4.6f,
+    onZoomIn: () -> Unit = {},
+    onZoomOut: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     if (LocalInspectionMode.current) {
@@ -100,20 +110,64 @@ fun Robot3dCanvas(
     }
 
     val cameraState = rememberCameraState(
-        initialEye = Position(0f, 1.35f, cameraDistance),
+        initialEye = Position(0f, 1.50f, cameraDistance),
         initialTarget = Position(0f, 0.96f, 0f),
-        initialProjection = Projection.Perspective(fovDegrees = 38.0),
+        initialProjection = Projection.Perspective(fovDegrees = 48.0),
     )
 
-    val orbit = rememberOrbitCameraController(cameraState)
+    var appliedDistance by remember { mutableStateOf(cameraDistance) }
+    if (abs(appliedDistance - cameraDistance) > 0.001f) {
+        val eye = cameraState.eye
+        val target = cameraState.target
+        val dx = eye.x - target.x
+        val dy = eye.y - target.y
+        val dz = eye.z - target.z
+        val dist = sqrt(dx * dx + dy * dy + dz * dz)
+        if (dist > 1e-4f) {
+            val scale = cameraDistance / dist
+            cameraState.eye = Position(
+                target.x + dx * scale,
+                target.y + dy * scale,
+                target.z + dz * scale,
+            )
+        }
+        appliedDistance = cameraDistance
+    }
+
+    val orbit = key(cameraDistance) { rememberOrbitCameraController(cameraState) }
     val skybox = rememberSkyboxState(
-        initialSource = SkyboxSource.Color(Color(0xFF0A172E).toLinearColor())
+        initialSource = SkyboxSource.Color(Color(0xFF152236).toLinearColor())
     )
 
     UiBox(modifier = modifier) {
         FilamentSceneView(
             modifier = Modifier
                 .fillMaxSize()
+                .pointerInput(onZoomIn, onZoomOut) {
+                    awaitPointerEventScope {
+                        var pinchAccum = 1f
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val pressed = event.changes.filter { it.pressed }
+                            if (pressed.size >= 2) {
+                                val factor = event.calculateZoom()
+                                if (factor != 1f && factor.isFinite()) {
+                                    pinchAccum *= factor
+                                    if (pinchAccum >= 1.15f) {
+                                        onZoomIn()
+                                        pinchAccum = 1f
+                                    } else if (pinchAccum <= 0.87f) {
+                                        onZoomOut()
+                                        pinchAccum = 1f
+                                    }
+                                    pressed.forEach { it.consume() }
+                                }
+                            } else {
+                                pinchAccum = 1f
+                            }
+                        }
+                    }
+                }
                 .orbitGestures(orbit),
             cameraState = cameraState,
             skyboxState = skybox,
@@ -123,21 +177,24 @@ fun Robot3dCanvas(
                 antiAliasing = AntiAliasing(fxaaEnabled = true),
             ),
         ) {
-            // Key light (warm studio top-front-right)
+            // Key directional light (casts crisp floor shadow & highlights robot top/front)
             DirectionalLight(
-                direction = Direction(0.45f, -0.9f, -0.55f),
-                intensity = LightIntensity.LuminousPower(105_000f),
+                direction = Direction(0.35f, -0.88f, -0.45f),
+                intensity = LightIntensity.LuminousPower(65_000f),
                 shadow = ShadowConfig(),
             )
-            // Cool fill light (left-front, prevents pitch-black joints)
-            DirectionalLight(
-                direction = Direction(-0.75f, -0.25f, -0.55f),
-                intensity = LightIntensity.LuminousPower(46_000f),
+            // Interior ceiling PointLights (lumen scale calibrated for Filament Sunny-16 exposure)
+            PointLight(
+                position = Position(-1.6f, 3.05f, -0.8f),
+                color = Color(0xFFEAF4FF).toLinearColor(),
+                intensity = LightIntensity.LuminousPower(11_000_000f),
+                falloff = 20f,
             )
-            // Rim light (back-top, separates dark armor & limbs from backdrop)
-            DirectionalLight(
-                direction = Direction(-0.15f, -0.45f, 0.88f),
-                intensity = LightIntensity.LuminousPower(52_000f),
+            PointLight(
+                position = Position(1.6f, 3.05f, 2.6f),
+                color = Color(0xFFFFF7ED).toLinearColor(),
+                intensity = LightIntensity.LuminousPower(11_000_000f),
+                falloff = 20f,
             )
 
             // -- Cohesive PBR palette: satin orange armor, brushed gunmetal joints, titanium trim --
@@ -189,18 +246,8 @@ fun Robot3dCanvas(
                 color = LinearColor(0.0f, 0.85f, 1.0f),
                 alpha = 0.30f,
             )
-            val groundMat = rememberColorMaterialInstance(
-                color = Color(0xFF09162B).toLinearColor(),
-                roughness = 0.88f,
-            )
 
-            Plane(
-                material = groundMat,
-                position = Position(0f, -0.01f, 0f),
-                width = 16f,
-                depth = 16f,
-                receiveShadows = true,
-            )
+            IndoorRoomEnvironment(accentMat = cyanAccentMat)
 
             val worldX = state.positionX / 55f
             val worldZ = state.positionZ / 55f
@@ -949,4 +996,283 @@ private fun FilamentSceneScope.FilamentRobotLeg(
             )
         }
     }
+}
+
+/**
+ * Enclosed 4-wall indoor robotics lab room built from inward-facing single-sided [Plane]s for the
+ * outer shell (back, front, left, right, ceiling) plus interior floor, window, door, columns,
+ * workbench and storage rack. Single-sided inward walls stay solid from inside and automatically
+ * back-face cull whenever the camera zooms or orbits outside a wall, so all 4 sides remain
+ * visible without ever obstructing the robot.
+ */
+@Composable
+private fun FilamentSceneScope.IndoorRoomEnvironment(
+    accentMat: MaterialInstance,
+) {
+    val floorMat = rememberColorMaterialInstance(
+        color = Color(0xFF263854).toLinearColor(),
+        metallic = 0.08f,
+        roughness = 0.72f,
+    )
+    val floorGridMat = rememberColorMaterialInstance(
+        color = Color(0xFF385278).toLinearColor(),
+        metallic = 0.16f,
+        roughness = 0.58f,
+    )
+    val wallMat = rememberColorMaterialInstance(
+        color = Color(0xFF3B5478).toLinearColor(),
+        metallic = 0.04f,
+        roughness = 0.84f,
+    )
+    val wallPanelMat = rememberColorMaterialInstance(
+        color = Color(0xFF4B6B96).toLinearColor(),
+        metallic = 0.08f,
+        roughness = 0.74f,
+    )
+    val trimDarkMat = rememberColorMaterialInstance(
+        color = Color(0xFF152236).toLinearColor(),
+        metallic = 0.25f,
+        roughness = 0.52f,
+    )
+    val ceilingMat = rememberColorMaterialInstance(
+        color = Color(0xFF283C59).toLinearColor(),
+        roughness = 0.88f,
+    )
+    val windowGlowMat = rememberEmissiveMaterialInstance(
+        color = Color(0xFF67D4FF).toLinearColor(),
+        intensity = 0.75f,
+    )
+    val ceilingLightMat = rememberEmissiveMaterialInstance(
+        color = Color(0xFFF1F5F9).toLinearColor(),
+        intensity = 1.15f,
+    )
+    val doorPanelMat = rememberColorMaterialInstance(
+        color = Color(0xFF2F476A).toLinearColor(),
+        metallic = 0.20f,
+        roughness = 0.55f,
+    )
+    val woodMat = rememberColorMaterialInstance(
+        color = Color(0xFF8B5E3C).toLinearColor(),
+        metallic = 0.04f,
+        roughness = 0.65f,
+    )
+    val metalMat = rememberColorMaterialInstance(
+        color = Color(0xFF334155).toLinearColor(),
+        metallic = 0.55f,
+        roughness = 0.40f,
+    )
+    val crateMat = rememberColorMaterialInstance(
+        color = Color(0xFFD97706).toLinearColor(),
+        metallic = 0.14f,
+        roughness = 0.45f,
+    )
+
+    val roomHalfW = 3.5f
+    val roomW = roomHalfW * 2f
+    val backZ = -3.8f
+    val frontZ = 5.2f
+    val roomDepth = frontZ - backZ
+    val centerZ = (backZ + frontZ) * 0.5f
+    val wallH = 3.8f
+
+    val rotCeiling = Rotation.axisAngle(Direction(1f, 0f, 0f), degrees = 180f)
+    val rotBackWall = Rotation.axisAngle(Direction(1f, 0f, 0f), degrees = 90f)
+    val rotFrontWall = Rotation.axisAngle(Direction(1f, 0f, 0f), degrees = -90f)
+    val rotLeftWall = Rotation.axisAngle(Direction(0f, 0f, 1f), degrees = -90f)
+    val rotRightWall = Rotation.axisAngle(Direction(0f, 0f, 1f), degrees = 90f)
+
+    // Floor + architectural grid lines
+    Plane(
+        material = floorMat,
+        width = roomW,
+        depth = roomDepth,
+        doubleSided = false,
+        position = Position(0f, -0.01f, centerZ),
+        castShadows = false,
+        receiveShadows = true,
+    )
+    for (gx in listOf(-2.4f, -1.2f, 0f, 1.2f, 2.4f)) {
+        Plane(
+            material = floorGridMat,
+            width = 0.025f,
+            depth = roomDepth,
+            doubleSided = false,
+            position = Position(gx, -0.008f, centerZ),
+            castShadows = false,
+            receiveShadows = true,
+        )
+    }
+    for (gz in listOf(-3.0f, -1.8f, -0.6f, 0.6f, 1.8f, 3.0f, 4.2f)) {
+        Plane(
+            material = floorGridMat,
+            width = roomW,
+            depth = 0.025f,
+            doubleSided = false,
+            position = Position(0f, -0.008f, gz),
+            castShadows = false,
+            receiveShadows = true,
+        )
+    }
+
+    // 4 single-sided inward-facing outer walls + ceiling (automatically culled when viewed from outside)
+    Plane(
+        material = wallMat,
+        width = roomW,
+        depth = wallH,
+        doubleSided = false,
+        position = Position(0f, wallH * 0.5f, backZ),
+        rotation = rotBackWall,
+        castShadows = false,
+        receiveShadows = true,
+    )
+    Plane(
+        material = wallMat,
+        width = roomW,
+        depth = wallH,
+        doubleSided = false,
+        position = Position(0f, wallH * 0.5f, frontZ),
+        rotation = rotFrontWall,
+        castShadows = false,
+        receiveShadows = true,
+    )
+    Plane(
+        material = wallMat,
+        width = wallH,
+        depth = roomDepth,
+        doubleSided = false,
+        position = Position(-roomHalfW, wallH * 0.5f, centerZ),
+        rotation = rotLeftWall,
+        castShadows = false,
+        receiveShadows = true,
+    )
+    Plane(
+        material = wallMat,
+        width = wallH,
+        depth = roomDepth,
+        doubleSided = false,
+        position = Position(roomHalfW, wallH * 0.5f, centerZ),
+        rotation = rotRightWall,
+        castShadows = false,
+        receiveShadows = true,
+    )
+    Plane(
+        material = ceilingMat,
+        width = roomW,
+        depth = roomDepth,
+        doubleSided = false,
+        position = Position(0f, wallH, centerZ),
+        rotation = rotCeiling,
+        castShadows = false,
+        receiveShadows = false,
+    )
+
+    // Overhead studio LED ceiling panels (inward-facing so culled when viewed from above)
+    for (lx in listOf(-1.45f, 1.45f)) {
+        Plane(
+            material = trimDarkMat,
+            width = 1.35f,
+            depth = 0.65f,
+            doubleSided = false,
+            position = Position(lx, wallH - 0.01f, -0.6f),
+            rotation = rotCeiling,
+            castShadows = false,
+        )
+        Plane(
+            material = ceilingLightMat,
+            width = 1.20f,
+            depth = 0.50f,
+            doubleSided = false,
+            position = Position(lx, wallH - 0.015f, -0.6f),
+            rotation = rotCeiling,
+            castShadows = false,
+        )
+    }
+
+    // Baseboards along all 4 walls (inward-facing Planes so they cull cleanly from outside)
+    Plane(material = trimDarkMat, width = roomW, depth = 0.18f, doubleSided = false, position = Position(0f, 0.08f, backZ + 0.01f), rotation = rotBackWall, castShadows = false)
+    Plane(material = trimDarkMat, width = roomW, depth = 0.18f, doubleSided = false, position = Position(0f, 0.08f, frontZ - 0.01f), rotation = rotFrontWall, castShadows = false)
+    Plane(material = trimDarkMat, width = 0.18f, depth = roomDepth, doubleSided = false, position = Position(-roomHalfW + 0.01f, 0.08f, centerZ), rotation = rotLeftWall, castShadows = false)
+    Plane(material = trimDarkMat, width = 0.18f, depth = roomDepth, doubleSided = false, position = Position(roomHalfW - 0.01f, 0.08f, centerZ), rotation = rotRightWall, castShadows = false)
+
+    // Back wall studio window + mullions + cyan vertical columns
+    Plane(material = trimDarkMat, width = 2.8f, depth = 1.45f, doubleSided = false, position = Position(0f, 1.95f, backZ + 0.015f), rotation = rotBackWall, castShadows = false)
+    Plane(material = windowGlowMat, width = 2.6f, depth = 1.26f, doubleSided = false, position = Position(0f, 1.95f, backZ + 0.022f), rotation = rotBackWall, castShadows = false)
+    Plane(material = trimDarkMat, width = 0.06f, depth = 1.28f, doubleSided = false, position = Position(0f, 1.95f, backZ + 0.03f), rotation = rotBackWall, castShadows = false)
+    Plane(material = trimDarkMat, width = 2.62f, depth = 0.06f, doubleSided = false, position = Position(0f, 1.95f, backZ + 0.03f), rotation = rotBackWall, castShadows = false)
+    for (px in listOf(-1.85f, 1.85f)) {
+        Plane(material = wallPanelMat, width = 0.24f, depth = wallH, doubleSided = false, position = Position(px, wallH * 0.5f, backZ + 0.018f), rotation = rotBackWall, castShadows = false)
+        Plane(material = accentMat, width = 0.03f, depth = 2.6f, doubleSided = false, position = Position(px, 1.75f, backZ + 0.025f), rotation = rotBackWall, castShadows = false)
+    }
+
+    // Left & right side-wall panels + wall screens + vertical cyan strips (visible in default perspective)
+    for ((sideX, rot) in listOf(
+        (-roomHalfW + 0.015f) to rotLeftWall,
+        (roomHalfW - 0.015f) to rotRightWall,
+    )) {
+        val innerX = if (sideX < 0f) sideX + 0.01f else sideX - 0.01f
+        val trimX = if (sideX < 0f) sideX + 0.018f else sideX - 0.018f
+        Plane(material = wallPanelMat, width = 1.05f, depth = roomDepth, doubleSided = false, position = Position(sideX, 0.62f, centerZ), rotation = rot, castShadows = false)
+        Plane(material = trimDarkMat, width = 1.15f, depth = 1.8f, doubleSided = false, position = Position(innerX, 1.95f, -0.8f), rotation = rot, castShadows = false)
+        Plane(material = windowGlowMat, width = 1.0f, depth = 1.62f, doubleSided = false, position = Position(trimX, 1.95f, -0.8f), rotation = rot, castShadows = false)
+        for (cz in listOf(-2.4f, 0.9f, 3.0f)) {
+            Plane(material = wallPanelMat, width = wallH, depth = 0.24f, doubleSided = false, position = Position(sideX, wallH * 0.5f, cz), rotation = rot, castShadows = false)
+            Plane(material = accentMat, width = 2.6f, depth = 0.03f, doubleSided = false, position = Position(innerX, 1.75f, cz), rotation = rot, castShadows = false)
+        }
+    }
+
+    // Front wall studio double-door & accent panels (visible when orbiting around to face +Z)
+    Plane(material = trimDarkMat, width = 1.95f, depth = 2.45f, doubleSided = false, position = Position(0f, 1.225f, frontZ - 0.015f), rotation = rotFrontWall, castShadows = false)
+    Plane(material = doorPanelMat, width = 1.78f, depth = 2.34f, doubleSided = false, position = Position(0f, 1.17f, frontZ - 0.022f), rotation = rotFrontWall, castShadows = false)
+    Plane(material = windowGlowMat, width = 0.45f, depth = 0.85f, doubleSided = false, position = Position(-0.46f, 1.45f, frontZ - 0.028f), rotation = rotFrontWall, castShadows = false)
+    Plane(material = windowGlowMat, width = 0.45f, depth = 0.85f, doubleSided = false, position = Position(0.46f, 1.45f, frontZ - 0.028f), rotation = rotFrontWall, castShadows = false)
+    Plane(material = trimDarkMat, width = 0.04f, depth = 2.34f, doubleSided = false, position = Position(0f, 1.17f, frontZ - 0.028f), rotation = rotFrontWall, castShadows = false)
+    for (fx in listOf(-1.65f, 1.65f)) {
+        Plane(material = wallPanelMat, width = 0.24f, depth = wallH, doubleSided = false, position = Position(fx, wallH * 0.5f, frontZ - 0.018f), rotation = rotFrontWall, castShadows = false)
+        Plane(material = accentMat, width = 0.03f, depth = 2.6f, doubleSided = false, position = Position(fx, 1.75f, frontZ - 0.025f), rotation = rotFrontWall, castShadows = false)
+    }
+
+    // Back-left workbench with tabletop & monitor (positioned inside the default camera view)
+    val deskX = -2.45f
+    val deskZ = -3.05f
+    Cube(
+        material = woodMat,
+        position = Position(deskX, 0.78f, deskZ),
+        scale = Scale(1.35f, 0.07f, 0.70f),
+        receiveShadows = true,
+    )
+    for (lx in listOf(deskX - 0.58f, deskX + 0.58f)) {
+        for (lz in listOf(deskZ - 0.26f, deskZ + 0.26f)) {
+            Cube(
+                material = metalMat,
+                position = Position(lx, 0.38f, lz),
+                scale = Scale(0.06f, 0.76f, 0.06f),
+            )
+        }
+    }
+    Cube(material = metalMat, position = Position(deskX, 0.88f, deskZ - 0.10f), scale = Scale(0.12f, 0.14f, 0.07f))
+    Cube(material = trimDarkMat, position = Position(deskX, 1.10f, deskZ - 0.12f), scale = Scale(0.58f, 0.35f, 0.05f))
+    Cube(material = accentMat, position = Position(deskX, 1.10f, deskZ - 0.09f), scale = Scale(0.50f, 0.27f, 0.01f), castShadows = false)
+
+    // Back-right storage rack & lab crates (positioned inside the default camera view)
+    val rackX = 2.55f
+    val rackZ = -3.05f
+    for (sx in listOf(rackX - 0.52f, rackX + 0.52f)) {
+        for (sz in listOf(rackZ - 0.26f, rackZ + 0.26f)) {
+            Cube(
+                material = metalMat,
+                position = Position(sx, 0.98f, sz),
+                scale = Scale(0.055f, 1.96f, 0.055f),
+            )
+        }
+    }
+    for (sy in listOf(0.42f, 1.08f, 1.74f)) {
+        Cube(
+            material = wallPanelMat,
+            position = Position(rackX, sy, rackZ),
+            scale = Scale(1.10f, 0.05f, 0.58f),
+            receiveShadows = true,
+        )
+    }
+    Cube(material = crateMat, position = Position(rackX - 0.20f, 0.61f, rackZ), scale = Scale(0.32f, 0.32f, 0.32f))
+    Cube(material = wallPanelMat, position = Position(rackX + 0.22f, 1.24f, rackZ), scale = Scale(0.30f, 0.26f, 0.30f))
 }

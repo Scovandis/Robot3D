@@ -124,4 +124,34 @@ class RobotControlViewModelTest {
         assertEquals(5, vm.uiState.value.fingers.totalExtendedCount)
         assertTrue(vm.uiState.value.confidence >= 0.85f, "confidence ${vm.uiState.value.confidence}")
     }
+
+    @Test
+    fun aksi_aktif_tidak_terkunci_safety_lock_atau_berhenti_karena_kedipan_frame() {
+        val vm = createViewModel()
+        val fiveFingers = MutableList(21) { HandPoint(0.50f, 0.80f) }.apply {
+            this[0] = HandPoint(0.50f, 0.80f)
+            this[3] = HandPoint(0.32f, 0.64f)
+            this[4] = HandPoint(0.29f, 0.61f)
+            this[5] = HandPoint(0.42f, 0.58f)
+            this[6] = HandPoint(0.42f, 0.47f)
+            this[8] = HandPoint(0.42f, 0.37f)
+            this[10] = HandPoint(0.47f, 0.45f)
+            this[12] = HandPoint(0.47f, 0.34f)
+            this[14] = HandPoint(0.53f, 0.47f)
+            this[16] = HandPoint(0.53f, 0.37f)
+            this[17] = HandPoint(0.58f, 0.60f)
+            this[18] = HandPoint(0.58f, 0.51f)
+            this[20] = HandPoint(0.58f, 0.43f)
+        }
+        val goodFrame = HandFrame(fiveFingers, Handedness.RIGHT, confidence = 0.96f, timestampMs = 1L)
+
+        vm.onHandFrame(goodFrame)
+        assertFalse(vm.uiState.value.latched)
+
+        // Even with a low-confidence single frame while holding the same pose, active state stays intact
+        val blurryFrame = HandFrame(fiveFingers, Handedness.RIGHT, confidence = 0.25f, timestampMs = 2L)
+        vm.onHandFrame(blurryFrame)
+        assertEquals(RobotAction.CROUCH, vm.uiState.value.rawAction)
+        assertFalse(vm.uiState.value.latched)
+    }
 }
