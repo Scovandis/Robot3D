@@ -117,7 +117,6 @@ private fun CameraPipeline(stream: HandLandmarkStream, modifier: Modifier) {
     }
 
     DisposableEffect(Unit) {
-        detector.setup()
         onDispose {
             // Release camera hardware immediately when leaving RobotControl (e.g. to Settings).
             boundProvider[0]?.unbindAll()
@@ -130,6 +129,7 @@ private fun CameraPipeline(stream: HandLandmarkStream, modifier: Modifier) {
     LaunchedEffect(previewView) {
         try {
             val provider = withContext(Dispatchers.IO) {
+                detector.setup()
                 ProcessCameraProvider.getInstance(context).get()
             }
             ensureActive()

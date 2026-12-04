@@ -25,7 +25,12 @@ class HandLandmarkerDetector(
     private val stream: HandLandmarkStream,
 ) {
 
+    @Volatile
     private var landmarker: HandLandmarker? = null
+
+    @Volatile
+    private var closed = false
+    private val lifecycleLock = Any()
     private var lastTimestampMs = 0L
 
     private val cameraRate = FrameRateMeter()
@@ -39,7 +44,9 @@ class HandLandmarkerDetector(
     }
 
     fun setup() {
-        if (landmarker != null) return
+        synchronized(lifecycleLock) {
+            if (closed || landmarker != null) return
+        }
         stream.publishStatus(TrackerStatus.Initializing)
         try {
             val baseOptions = BaseOptions.builder()
@@ -61,7 +68,14 @@ class HandLandmarkerDetector(
                 }
                 .build()
 
-            landmarker = HandLandmarker.createFromOptions(context, options)
+            val created = HandLandmarker.createFromOptions(context, options)
+            synchronized(lifecycleLock) {
+                if (closed) {
+                    created.close()
+                    return
+                }
+                landmarker = created
+            }
             stream.publishStatus(TrackerStatus.Running)
         } catch (t: Throwable) {
             Log.e(TAG, "Gagal memuat $MODEL_ASSET", t)
@@ -93,8 +107,13 @@ class HandLandmarkerDetector(
     }
 
     fun close() {
-        landmarker?.close()
-        landmarker = null
+        val toClose: HandLandmarker?
+        synchronized(lifecycleLock) {
+            closed = true
+            toClose = landmarker
+            landmarker = null
+        }
+        toClose?.close()
         scratch?.recycle()
         scratch = null
         cameraRate.reset()
