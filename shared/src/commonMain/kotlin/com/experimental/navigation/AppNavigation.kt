@@ -42,6 +42,7 @@ fun AppNavigation(modifier: Modifier = Modifier) {
                         modifier = Modifier.fillMaxSize(),
                         viewModel = viewModel,
                         onNavigateToSettings = {
+                            viewModel.cancelCalibration()
                             if (backStack.lastOrNull() != Settings) backStack.add(Settings)
                         },
                     )
@@ -66,6 +67,7 @@ fun AppNavigation(modifier: Modifier = Modifier) {
                         }
                     }
                     "Settings" -> {
+                        viewModel.cancelCalibration()
                         if (backStack.lastOrNull() != Settings) backStack.add(Settings)
                     }
                     "Calibration" -> {
