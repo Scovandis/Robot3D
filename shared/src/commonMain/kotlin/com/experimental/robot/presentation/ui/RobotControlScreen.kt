@@ -310,6 +310,7 @@ private fun RobotStage(state: RobotUiState, modifier: Modifier = Modifier) {
         RobotRenderMode.THREE_D -> Robot3dCanvas(
             state = state.robot,
             accent = RobotColors.forAction(state.stableAction),
+            cameraDistance = state.cameraDistance,
             modifier = modifier,
         )
 

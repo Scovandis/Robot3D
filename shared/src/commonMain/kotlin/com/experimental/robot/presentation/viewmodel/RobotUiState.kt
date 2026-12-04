@@ -13,7 +13,13 @@ import com.experimental.robot.domain.model.RobotAction
 import com.experimental.robot.domain.model.RobotCommand
 import com.experimental.robot.domain.model.RobotState
 import com.experimental.robot.domain.model.StopReason
-import com.experimental.robot.presentation.render.Camera
+
+object RobotStageCamera {
+    const val DEFAULT_DISTANCE = 4.6f
+    const val MIN_DISTANCE = 2.4f
+    const val MAX_DISTANCE = 12f
+    const val ZOOM_STEP = 0.8f
+}
 
 data class FrameRates(
     val camera: Int = 0,
@@ -56,7 +62,7 @@ data class RobotUiState(
     val manualOverride: Boolean = false,
     val calibration: CalibrationUiState? = null,
     val renderMode: RobotRenderMode = RobotRenderMode.THREE_D,
-    val cameraDistance: Float = Camera.DEFAULT_DISTANCE,
+    val cameraDistance: Float = RobotStageCamera.DEFAULT_DISTANCE,
 ) {
     val locked: Boolean get() = confidenceTier == ConfidenceTier.LOCKED && !halt.blocksMovement
 

@@ -45,6 +45,7 @@ object RobotGraph {
             motionEngine = RobotMotionEngine(MotionConfig()),
             emergencyDetector = EmergencyGestureDetector(holdMs = 1_000L),
             calibrationRecorder = CalibrationRecorder(),
+            onCalibrationSaved = { calibration = it },
         )
     }
 }

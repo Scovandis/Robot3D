@@ -27,7 +27,6 @@ import com.experimental.robot.domain.model.StopReason
 import com.experimental.robot.domain.motion.RobotMotionEngine
 import com.experimental.robot.domain.safety.SafetyController
 import com.experimental.robot.domain.safety.SafetySignals
-import com.experimental.robot.presentation.render.Camera
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -47,6 +46,7 @@ class RobotControlViewModel(
     private val motionEngine: RobotMotionEngine = RobotMotionEngine(),
     private val emergencyDetector: EmergencyGestureDetector = EmergencyGestureDetector(),
     private val calibrationRecorder: CalibrationRecorder = CalibrationRecorder(),
+    private val onCalibrationSaved: (CalibrationProfile) -> Unit = {},
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(RobotUiState())
@@ -70,11 +70,17 @@ class RobotControlViewModel(
 
     private var calibrationStep: CalibrationStep? = null
 
+    private var loopPaused: Boolean = false
+
     init {
         observeHandTracking()
         observeTrackerStatus()
         observeCameraFps()
         startControlLoop()
+    }
+
+    fun setLoopPaused(paused: Boolean) {
+        loopPaused = paused
     }
 
     private fun observeHandTracking() {
@@ -160,6 +166,10 @@ class RobotControlViewModel(
             while (isActive) {
                 delay(FRAME_INTERVAL_MS)
                 val now = nowMs()
+                if (loopPaused) {
+                    lastTick = now
+                    continue
+                }
                 val deltaSeconds = (now - lastTick) / 1000f
                 lastTick = now
                 tick(now, deltaSeconds)
@@ -224,9 +234,16 @@ class RobotControlViewModel(
         val renderFps = renderRate.tick(now)
 
         _uiState.update { current ->
+            val nextRobot = motionEngine.step(current.robot, verdict.command, deltaSeconds)
+            // Reuse existing command when motion fields are unchanged so idle ticks do not trigger 60Hz recomposition.
+            val nextCommand = if (current.command.hasSameMotionAs(verdict.command)) {
+                current.command
+            } else {
+                verdict.command
+            }
             current.copy(
-                robot = motionEngine.step(current.robot, verdict.command, deltaSeconds),
-                command = verdict.command,
+                robot = nextRobot,
+                command = nextCommand,
                 controlVector = interpreter.lastVector,
                 phase = machine.phase,
                 halt = verdict.halt,
@@ -267,13 +284,19 @@ class RobotControlViewModel(
 
     fun zoomIn() {
         _uiState.update {
-            it.copy(cameraDistance = (it.cameraDistance - Camera.ZOOM_STEP).coerceAtLeast(Camera.MIN_DISTANCE))
+            it.copy(
+                cameraDistance = (it.cameraDistance - RobotStageCamera.ZOOM_STEP)
+                    .coerceAtLeast(RobotStageCamera.MIN_DISTANCE),
+            )
         }
     }
 
     fun zoomOut() {
         _uiState.update {
-            it.copy(cameraDistance = (it.cameraDistance + Camera.ZOOM_STEP).coerceAtMost(Camera.MAX_DISTANCE))
+            it.copy(
+                cameraDistance = (it.cameraDistance + RobotStageCamera.ZOOM_STEP)
+                    .coerceAtMost(RobotStageCamera.MAX_DISTANCE),
+            )
         }
     }
 
@@ -295,7 +318,7 @@ class RobotControlViewModel(
                 lockProgress = 0f,
                 emergencyProgress = 0f,
                 manualOverride = false,
-                cameraDistance = Camera.DEFAULT_DISTANCE,
+                cameraDistance = RobotStageCamera.DEFAULT_DISTANCE,
             )
         }
     }
@@ -324,6 +347,7 @@ class RobotControlViewModel(
     fun finishCalibration() {
         calibrationProfile = calibrationRecorder.build(calibrationProfile)
         interpreter.reconfigureControlSpace(calibrationProfile::applyTo)
+        onCalibrationSaved(calibrationProfile)
         calibrationStep = null
         _uiState.update { it.copy(calibration = null) }
     }
@@ -346,6 +370,12 @@ class RobotControlViewModel(
             )
         }
     }
+
+    private fun RobotCommand.hasSameMotionAs(other: RobotCommand): Boolean =
+        direction == other.direction &&
+            speed == other.speed &&
+            rotation == other.rotation &&
+            crouch == other.crouch
 
     private companion object {
         const val FRAME_INTERVAL_MS = 16L

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.entryProvider
@@ -26,6 +27,10 @@ fun AppNavigation(modifier: Modifier = Modifier) {
     val currentTab = when (backStack.lastOrNull()) {
         Settings -> "Settings"
         else -> "Home"
+    }
+
+    LaunchedEffect(currentTab) {
+        viewModel.setLoopPaused(currentTab == "Settings")
     }
 
     Column(modifier = modifier.fillMaxSize()) {
