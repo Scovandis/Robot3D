@@ -204,6 +204,40 @@ class HandGestureClassifierTest {
             assertTrue(leftResult.confidence >= 0.85f, "keyakinan kiri $expectedAction: ${leftResult.confidence}")
         }
     }
+
+    @Test
+    fun putar_kanan_tetap_terkunci_walau_kelingking_agak_menekuk_dan_jempol_di_samping_telunjuk() {
+        val hand = realisticPose(index = true, middle = true, ring = true, pinky = true, thumbOpen = false).let { frame ->
+            val pts = frame.landmarks.toMutableList()
+            // Slightly bent pinky (~1.15 reach ratio instead of full straight 1.26)
+            pts[L.PINKY_TIP] = HandPoint(0.58f, 0.46f)
+            // Thumb tucked beside index MCP rather than across center palm
+            pts[L.THUMB_IP] = HandPoint(0.39f, 0.65f)
+            pts[L.THUMB_TIP] = HandPoint(0.41f, 0.59f)
+            frame.copy(landmarks = pts)
+        }
+
+        val result = classifier.classify(hand)
+
+        assertEquals(RobotAction.ROTATE_RIGHT, result.action)
+        assertTrue(result.confidence >= 0.85f, "keyakinan putar kanan: ${result.confidence}")
+    }
+
+    @Test
+    fun jongkok_lima_jari_tetap_terkunci_saat_jempol_agak_mengarah_ke_kamera() {
+        val hand = realisticPose(index = true, middle = true, ring = true, pinky = true, thumbOpen = true).let { frame ->
+            val pts = frame.landmarks.toMutableList()
+            // Thumb angled slightly forward toward camera so 2D wrist ratio is ~1.07 while palm spread stays wide
+            pts[L.THUMB_IP] = HandPoint(0.32f, 0.64f)
+            pts[L.THUMB_TIP] = HandPoint(0.28f, 0.68f)
+            frame.copy(landmarks = pts)
+        }
+
+        val result = classifier.classify(hand)
+
+        assertEquals(RobotAction.CROUCH, result.action)
+        assertTrue(result.confidence >= 0.85f, "keyakinan jongkok: ${result.confidence}")
+    }
 }
 
 private fun realisticOpenFourFingers(thumbAcrossPalm: Boolean): HandFrame =
