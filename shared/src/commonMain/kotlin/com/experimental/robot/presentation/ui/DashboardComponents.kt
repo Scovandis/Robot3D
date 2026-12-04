@@ -559,6 +559,7 @@ fun CenterActionDeck(
     state: RobotUiState,
     onEmergencyStop: () -> Unit,
     onReset: () -> Unit = {},
+    showEmergencyStop: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     BoxWithConstraints(
@@ -569,7 +570,7 @@ fun CenterActionDeck(
             .border(1.dp, Color(0xFF1E3A5F), RoundedCornerShape(16.dp))
             .padding(10.dp),
     ) {
-        if (maxWidth >= 460.dp) {
+        if (maxWidth >= 460.dp && showEmergencyStop) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -593,12 +594,14 @@ fun CenterActionDeck(
                     CurrentActionPanel(state = state, modifier = Modifier.weight(1f).fillMaxHeight())
                     CommandStatusPanel(state = state, modifier = Modifier.weight(1f).fillMaxHeight())
                 }
-                EmergencyStopPanel(
-                    latched = state.latched,
-                    onEmergencyStop = onEmergencyStop,
-                    stacked = false,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                )
+                if (showEmergencyStop) {
+                    EmergencyStopPanel(
+                        latched = state.latched,
+                        onEmergencyStop = onEmergencyStop,
+                        stacked = false,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                    )
+                }
             }
         }
     }
@@ -750,7 +753,7 @@ private fun CommandStatusPanel(state: RobotUiState, modifier: Modifier = Modifie
 }
 
 @Composable
-private fun EmergencyStopPanel(
+fun EmergencyStopPanel(
     latched: Boolean,
     onEmergencyStop: () -> Unit,
     stacked: Boolean,

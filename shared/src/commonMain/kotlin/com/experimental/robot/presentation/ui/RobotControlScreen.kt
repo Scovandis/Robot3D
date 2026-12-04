@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
@@ -65,8 +66,17 @@ fun RobotControlScreen(
             TopDashboardBar(
                 state = state,
                 onSettingsClick = onNavigateToSettings,
-
             )
+
+            if (state.latched) {
+                HaltBanner(
+                    state = state,
+                    onReset = viewModel::resetRobot,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                )
+            }
 
             if (isWideScreen) {
                 Row(
@@ -167,6 +177,7 @@ fun RobotControlScreen(
                         state = state,
                         onEmergencyStop = viewModel::onEmergencyStop,
                         onReset = viewModel::resetRobot,
+                        showEmergencyStop = false,
                         modifier = Modifier.fillMaxWidth(),
                     )
 
@@ -200,54 +211,17 @@ fun RobotControlScreen(
 
                     TipsCard(modifier = Modifier.fillMaxWidth())
                 }
-            }
-        }
 
-        if (state.latched) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .padding(top = 60.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Color(0xEE7F1D1D))
-                    .border(1.dp, Color(0xFFEF4444), RoundedCornerShape(12.dp))
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Column {
-                        Text(
-                            text = stringResource(Res.string.halt_active_format, stringResource(state.halt.labelRes())),
-                            color = Color.White,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = FontFamily.Monospace,
-                        )
-                        Text(
-                            text = stringResource(state.stopReason.labelRes()),
-                            color = Color(0xFFFCA5A5),
-                            fontSize = 11.sp,
-                        )
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(Color(0xFFEF4444))
-                            .clickable { viewModel.resetRobot() }
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = stringResource(Res.string.reset_robot_button),
-                            color = Color.White,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                        )
-                    }
-                }
+                // Keep Emergency Stop pinned in the thumb zone so it never scrolls off-screen.
+                EmergencyStopPanel(
+                    latched = state.latched,
+                    onEmergencyStop = viewModel::onEmergencyStop,
+                    stacked = false,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                        .heightIn(min = 52.dp),
+                )
             }
         }
 
@@ -264,6 +238,57 @@ fun RobotControlScreen(
                     onCancel = viewModel::cancelCalibration,
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun HaltBanner(
+    state: RobotUiState,
+    onReset: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(Color(0xEE7F1D1D))
+            .border(1.dp, Color(0xFFEF4444), RoundedCornerShape(12.dp))
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(Res.string.halt_active_format, stringResource(state.halt.labelRes())),
+                color = Color.White,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = FontFamily.Monospace,
+            )
+            Text(
+                text = stringResource(state.stopReason.labelRes()),
+                color = Color(0xFFFCA5A5),
+                fontSize = 11.sp,
+            )
+        }
+
+        Box(
+            modifier = Modifier
+                .heightIn(min = 48.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(Color(0xFFEF4444))
+                .clickable(onClick = onReset)
+                .padding(horizontal = 14.dp, vertical = 8.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = stringResource(Res.string.reset_robot_button),
+                color = Color.White,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                softWrap = false,
+            )
         }
     }
 }
