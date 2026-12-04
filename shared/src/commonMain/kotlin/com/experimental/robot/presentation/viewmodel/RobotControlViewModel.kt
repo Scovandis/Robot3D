@@ -27,6 +27,7 @@ import com.experimental.robot.domain.model.StopReason
 import com.experimental.robot.domain.motion.RobotMotionEngine
 import com.experimental.robot.domain.safety.SafetyController
 import com.experimental.robot.domain.safety.SafetySignals
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -47,7 +48,10 @@ class RobotControlViewModel(
     private val emergencyDetector: EmergencyGestureDetector = EmergencyGestureDetector(),
     private val calibrationRecorder: CalibrationRecorder = CalibrationRecorder(),
     private val onCalibrationSaved: (CalibrationProfile) -> Unit = {},
+    private val scopeOverride: CoroutineScope? = null,
 ) : ViewModel() {
+
+    private val scope: CoroutineScope get() = scopeOverride ?: viewModelScope
 
     private val _uiState = MutableStateFlow(RobotUiState())
     val uiState: StateFlow<RobotUiState> = _uiState.asStateFlow()
@@ -84,13 +88,13 @@ class RobotControlViewModel(
     }
 
     private fun observeHandTracking() {
-        viewModelScope.launch {
+        scope.launch {
             repository.handFrames.collect { frame -> onHandFrame(frame) }
         }
     }
 
     private fun observeTrackerStatus() {
-        viewModelScope.launch {
+        scope.launch {
             repository.status.collect { status ->
                 _uiState.update { it.copy(trackerStatus = status) }
             }
@@ -98,7 +102,7 @@ class RobotControlViewModel(
     }
 
     private fun observeCameraFps() {
-        viewModelScope.launch {
+        scope.launch {
             repository.cameraFps.collect { fps ->
                 _uiState.update { it.copy(frameRates = it.frameRates.copy(camera = fps)) }
             }
@@ -161,7 +165,7 @@ class RobotControlViewModel(
     }
 
     private fun startControlLoop() {
-        viewModelScope.launch {
+        scope.launch {
             var lastTick = nowMs()
             while (isActive) {
                 delay(FRAME_INTERVAL_MS)
