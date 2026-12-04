@@ -48,13 +48,13 @@ fun SettingsScreen(
         ) {
             Box(
                 modifier = Modifier
-                    .size(32.dp)
-                    .clip(RoundedCornerShape(8.dp))
+                    .size(48.dp)
+                    .clip(RoundedCornerShape(10.dp))
                     .background(RobotColors.surfaceCard)
                     .clickable { onBack() },
                 contentAlignment = Alignment.Center,
             ) {
-                Text(text = "←", color = RobotColors.textPrimary, fontSize = 16.sp)
+                Text(text = "←", color = RobotColors.textPrimary, fontSize = 18.sp)
             }
             Text(
                 text = stringResource(Res.string.settings_title),

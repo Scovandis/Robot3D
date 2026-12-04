@@ -202,63 +202,102 @@ private fun TopBarBrand(modifier: Modifier = Modifier) {
 
 @Composable
 private fun TopBarStatusPill(state: RobotUiState, modifier: Modifier = Modifier) {
-    Row(
+    val ready = !state.halt.blocksMovement
+    BoxWithConstraints(
         modifier = modifier
             .clip(RoundedCornerShape(20.dp))
             .background(Color(0xEE0D172A))
             .border(1.dp, Color(0xFF1E3A5F), RoundedCornerShape(20.dp))
-            .padding(horizontal = 14.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+            .padding(horizontal = 12.dp, vertical = 6.dp),
     ) {
-        val ready = !state.halt.blocksMovement
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(7.dp)
-                    .clip(CircleShape)
-                    .background(if (ready) Color(0xFF10B981) else Color(0xFFEF4444)),
-            )
-            Text(
-                text = if (ready) stringResource(Res.string.status_system_ready) else stringResource(state.halt.labelRes()),
-                color = if (ready) Color(0xFF10B981) else Color(0xFFEF4444),
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                softWrap = false,
-            )
+        if (maxWidth >= 340.dp) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+            ) {
+                StatusReadyChip(state = state, ready = ready)
+                Text(text = "|", color = Color(0xFF334155), fontSize = 12.sp)
+                StatusHandLabel(
+                    handDetected = state.handDetected,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                Text(text = "|", color = Color(0xFF334155), fontSize = 12.sp)
+                StatusSimModeChip(modifier = Modifier.weight(1f, fill = false))
+            }
+        } else {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                ) {
+                    StatusReadyChip(state = state, ready = ready)
+                    Text(text = "|", color = Color(0xFF334155), fontSize = 11.sp)
+                    StatusHandLabel(
+                        handDetected = state.handDetected,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                }
+                StatusSimModeChip()
+            }
         }
+    }
+}
 
-        Text(text = "|", color = Color(0xFF334155), fontSize = 12.sp)
-
+@Composable
+private fun StatusReadyChip(state: RobotUiState, ready: Boolean) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(7.dp)
+                .clip(CircleShape)
+                .background(if (ready) Color(0xFF10B981) else Color(0xFFEF4444)),
+        )
         Text(
-            text = if (state.handDetected) stringResource(Res.string.status_connected) else stringResource(Res.string.status_waiting_hand),
-            color = if (state.handDetected) RobotColors.textPrimary else RobotColors.textSecondary,
-            fontSize = 12.sp,
+            text = if (ready) stringResource(Res.string.status_system_ready) else stringResource(state.halt.labelRes()),
+            color = if (ready) Color(0xFF10B981) else Color(0xFFEF4444),
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = false),
         )
+    }
+}
 
-        Text(text = "|", color = Color(0xFF334155), fontSize = 12.sp)
+@Composable
+private fun StatusHandLabel(handDetected: Boolean, modifier: Modifier = Modifier) {
+    Text(
+        text = if (handDetected) stringResource(Res.string.status_connected) else stringResource(Res.string.status_waiting_hand),
+        color = if (handDetected) RobotColors.textPrimary else RobotColors.textSecondary,
+        fontSize = 11.sp,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier,
+    )
+}
 
-        Row(
-            modifier = Modifier.weight(1f, fill = false),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
-        ) {
-            ScreenMonitorIcon(modifier = Modifier.size(13.dp), color = RobotColors.textSecondary)
-            Text(
-                text = stringResource(Res.string.status_simulation_mode),
-                color = RobotColors.textSecondary,
-                fontSize = 12.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
+@Composable
+private fun StatusSimModeChip(modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        ScreenMonitorIcon(modifier = Modifier.size(13.dp), color = RobotColors.textSecondary)
+        Text(
+            text = stringResource(Res.string.status_simulation_mode),
+            color = RobotColors.textSecondary,
+            fontSize = 11.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -353,7 +392,7 @@ fun KameraPreviewCard(
                 Text(
                     text = "FPS ${state.frameRates.camera.coerceAtLeast(state.frameRates.detection)}",
                     color = Color.White,
-                    fontSize = 9.sp,
+                    fontSize = 10.sp,
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.Bold,
                 )
@@ -620,7 +659,7 @@ private fun CurrentActionPanel(state: RobotUiState, modifier: Modifier = Modifie
         Text(
             text = stringResource(Res.string.current_action_label),
             color = RobotColors.textSecondary,
-            fontSize = 9.sp,
+            fontSize = 10.sp,
             fontWeight = FontWeight.Bold,
             maxLines = 1,
         )
@@ -688,7 +727,7 @@ private fun CommandStatusPanel(state: RobotUiState, modifier: Modifier = Modifie
         Text(
             text = stringResource(Res.string.status_label),
             color = RobotColors.textSecondary,
-            fontSize = 9.sp,
+            fontSize = 10.sp,
             fontWeight = FontWeight.Bold,
             maxLines = 1,
         )
@@ -735,9 +774,9 @@ private fun CommandStatusPanel(state: RobotUiState, modifier: Modifier = Modifie
                 Text(
                     text = stringResource(Res.string.speed_label),
                     color = RobotColors.textSecondary,
-                    fontSize = 9.sp,
+                    fontSize = 10.sp,
                     maxLines = 1,
-                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = "${(state.command.speed * 100).toInt()}%",
@@ -792,7 +831,7 @@ fun EmergencyStopPanel(
                 Text(
                     text = hint,
                     color = Color.White.copy(alpha = 0.85f),
-                    fontSize = 9.sp,
+                    fontSize = 10.sp,
                     textAlign = TextAlign.Center,
                 )
             }
@@ -988,7 +1027,7 @@ private fun GestureCardItem(
                 Text(
                     text = number,
                     color = Color.White,
-                    fontSize = 9.sp,
+                    fontSize = 10.sp,
                     fontWeight = FontWeight.Bold,
                 )
             }
@@ -1013,16 +1052,19 @@ private fun GestureCardItem(
             Text(
                 text = label,
                 color = if (isActive) Color(0xFF00F5A0) else RobotColors.textPrimary,
-                fontSize = 10.sp,
+                fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = subtitle,
                 color = RobotColors.textSecondary,
-                fontSize = 7.5.sp,
+                fontSize = 10.sp,
                 textAlign = TextAlign.Center,
-                maxLines = 1,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -1105,11 +1147,11 @@ fun GestureAndHandInfoCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Text(text = stringResource(Res.string.label_confidence), color = RobotColors.textSecondary, fontSize = 9.sp)
+                    Text(text = stringResource(Res.string.label_confidence), color = RobotColors.textSecondary, fontSize = 10.sp)
                     Text(
                         text = "${(state.confidence * 100).toInt()}%",
                         color = Color.White,
-                        fontSize = 9.sp,
+                        fontSize = 10.sp,
                         fontFamily = FontFamily.Monospace,
                     )
                 }
@@ -1125,11 +1167,11 @@ fun GestureAndHandInfoCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Text(text = stringResource(Res.string.label_stability), color = RobotColors.textSecondary, fontSize = 9.sp)
+                    Text(text = stringResource(Res.string.label_stability), color = RobotColors.textSecondary, fontSize = 10.sp)
                     Text(
                         text = "$stabilitySec s",
                         color = Color.White,
-                        fontSize = 9.sp,
+                        fontSize = 10.sp,
                         fontFamily = FontFamily.Monospace,
                     )
                 }
@@ -1160,7 +1202,7 @@ fun GestureAndHandInfoCard(
                         Text(
                             text = if (detected) stringResource(Res.string.hand_detected) else stringResource(Res.string.hand_not_detected),
                             color = if (detected) Color(0xFF10B981) else Color(0xFF94A3B8),
-                            fontSize = 9.sp,
+                            fontSize = 10.sp,
                             fontWeight = FontWeight.SemiBold,
                         )
                     }
@@ -1171,7 +1213,7 @@ fun GestureAndHandInfoCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Text(text = stringResource(Res.string.label_fingers_open), color = RobotColors.textSecondary, fontSize = 9.sp)
+                    Text(text = stringResource(Res.string.label_fingers_open), color = RobotColors.textSecondary, fontSize = 10.sp)
                     Text(
                         text = if (detected) "${state.fingers.extendedCount}/5" else "0/5",
                         color = RobotColors.textPrimary,
@@ -1293,12 +1335,12 @@ private fun ModeTogglePill(
 
     Box(
         modifier = modifier
-            .height(38.dp)
+            .heightIn(min = 48.dp)
             .clip(RoundedCornerShape(10.dp))
             .background(bg)
             .border(1.dp, border, RoundedCornerShape(10.dp))
             .clickable { onClick() }
-            .padding(horizontal = 8.dp),
+            .padding(horizontal = 8.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center,
     ) {
         Row(
@@ -1311,6 +1353,8 @@ private fun ModeTogglePill(
                 color = if (isSelected) Color.White else RobotColors.textSecondary,
                 fontSize = 11.sp,
                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
