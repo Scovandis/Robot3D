@@ -34,6 +34,16 @@ compose.desktop {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
             packageName = "com.experimental"
             packageVersion = "1.0.0"
+
+            windows {
+                iconFile = project.file("icons/app_icon.ico")
+            }
+            macOS {
+                iconFile = project.file("icons/app_icon.icns")
+            }
+            linux {
+                iconFile = project.file("icons/app_icon.png")
+            }
         }
     }
 }
