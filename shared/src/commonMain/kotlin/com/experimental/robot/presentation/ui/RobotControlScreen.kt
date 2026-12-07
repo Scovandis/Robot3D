@@ -30,6 +30,8 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import kotlin.math.pow
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.tooling.preview.Preview
@@ -217,6 +219,19 @@ fun RobotControlScreen(
     }
 }
 
+/** Zoom per wheel notch: 10%, so a few notches go from the robot to the whole room. */
+private const val SCROLL_ZOOM_STEP = 1.1f
+
+/** Largest scroll delta used from one event, so a fast-spinning or free-wheeling mouse cannot jump the camera. */
+private const val MAX_SCROLL_NOTCHES = 5f
+
+/**
+ * Pinch-style zoom factor for a scroll of [deltaY] wheel notches: scrolling up (negative) zooms in (> 1),
+ * scrolling down zooms out (< 1). Touchpads send fractions of a notch and zoom smoothly.
+ */
+internal fun scrollZoomScale(deltaY: Float): Float =
+    SCROLL_ZOOM_STEP.pow(-deltaY.coerceIn(-MAX_SCROLL_NOTCHES, MAX_SCROLL_NOTCHES))
+
 @Composable
 private fun RobotStage(
     state: RobotUiState,
@@ -234,6 +249,18 @@ private fun RobotStage(
     Box(
         modifier = modifier
             .pointerInput(Unit) { detectTapGestures(onDoubleTap = { currentOnResetView() }) }
+            .pointerInput(Unit) {
+                // Mouse wheel / touchpad scroll zooms like a pinch, and is consumed so the page does not scroll.
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        if (event.type != PointerEventType.Scroll) continue
+                        val deltaY = event.changes.sumOf { it.scrollDelta.y.toDouble() }.toFloat()
+                        if (deltaY != 0f) currentOnPinchZoom(scrollZoomScale(deltaY))
+                        event.changes.forEach { it.consume() }
+                    }
+                }
+            }
             .pointerInput(Unit) {
             // Initial pass so the stage owns its drags and pinches before the page scroll sees them.
             awaitEachGesture {
