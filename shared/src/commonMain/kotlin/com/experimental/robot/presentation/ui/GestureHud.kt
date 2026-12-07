@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -312,53 +311,6 @@ fun RenderModeToggle(
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
         )
-    }
-}
-
-@Composable
-fun ZoomControls(
-    onZoomIn: () -> Unit,
-    onZoomOut: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier = modifier
-            .width(IntrinsicSize.Min)
-            .clip(RoundedCornerShape(10.dp))
-            .background(RobotColors.surface)
-            .border(1.dp, RobotColors.outline, RoundedCornerShape(10.dp))
-            .padding(vertical = 6.dp, horizontal = 10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Text(
-            text = "ZOOM",
-            color = RobotColors.accent,
-            fontSize = 10.sp,
-            fontWeight = FontWeight.Bold,
-        )
-        ZoomButton(label = "+", onTap = onZoomIn)
-        Box(
-            modifier = Modifier
-                .width(28.dp)
-                .height(1.dp)
-                .background(RobotColors.outline),
-        )
-        ZoomButton(label = "−", onTap = onZoomOut)
-    }
-}
-
-@Composable
-private fun ZoomButton(label: String, onTap: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .size(36.dp)
-            .clip(RoundedCornerShape(6.dp))
-            .background(RobotColors.fingerOff.copy(alpha = 0.4f))
-            .pointerInput(Unit) { detectTapGestures(onTap = { onTap() }) },
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(text = label, color = RobotColors.accent, fontSize = 16.sp, fontWeight = FontWeight.Bold)
     }
 }
 

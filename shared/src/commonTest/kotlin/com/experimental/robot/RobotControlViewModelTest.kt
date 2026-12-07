@@ -86,13 +86,17 @@ class RobotControlViewModelTest {
     fun zoom_dan_render_mode_mengubah_ui_state_dalam_batas_aman() {
         val vm = createViewModel()
 
-        vm.zoomIn()
+        vm.zoomBy(1.2f)
         assertTrue(vm.uiState.value.cameraDistance < RobotStageCamera.DEFAULT_DISTANCE)
 
-        repeat(20) { vm.zoomIn() }
+        vm.zoomBy(0f)
+        vm.zoomBy(Float.NaN)
+        assertTrue(vm.uiState.value.cameraDistance < RobotStageCamera.DEFAULT_DISTANCE)
+
+        repeat(20) { vm.zoomBy(1.5f) }
         assertEquals(RobotStageCamera.MIN_DISTANCE, vm.uiState.value.cameraDistance)
 
-        repeat(30) { vm.zoomOut() }
+        repeat(30) { vm.zoomBy(0.6f) }
         assertEquals(RobotStageCamera.MAX_DISTANCE, vm.uiState.value.cameraDistance)
 
         vm.toggleRenderMode()

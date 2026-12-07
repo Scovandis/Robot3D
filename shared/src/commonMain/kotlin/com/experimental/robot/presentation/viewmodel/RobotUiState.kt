@@ -20,8 +20,6 @@ object RobotStageCamera {
     const val MIN_DISTANCE = 0.9f
     // Far enough to frame the whole room (21 x 27 units) from outside its front wall.
     const val MAX_DISTANCE = 36f
-    // Multiplicative so each tap feels the same up close and across the room.
-    const val ZOOM_FACTOR = 1.25f
 }
 
 data class FrameRates(

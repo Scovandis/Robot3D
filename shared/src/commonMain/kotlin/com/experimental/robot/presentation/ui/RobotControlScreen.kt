@@ -19,10 +19,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.tooling.preview.Preview
@@ -87,8 +92,7 @@ fun RobotControlScreen(
 
                     RobotStage(
                         state = state,
-                        onZoomIn = viewModel::zoomIn,
-                        onZoomOut = viewModel::zoomOut,
+                        onPinchZoom = viewModel::zoomBy,
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
@@ -133,8 +137,7 @@ fun RobotControlScreen(
                 ) {
                     RobotStage(
                         state = state,
-                        onZoomIn = viewModel::zoomIn,
-                        onZoomOut = viewModel::zoomOut,
+                        onPinchZoom = viewModel::zoomBy,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(stageHeight)
@@ -204,20 +207,33 @@ fun RobotControlScreen(
 @Composable
 private fun RobotStage(
     state: RobotUiState,
-    onZoomIn: () -> Unit,
-    onZoomOut: () -> Unit,
+    onPinchZoom: (Float) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val effectiveMode = if (LocalInspectionMode.current) RobotRenderMode.THREE_D else state.renderMode
+    val currentOnPinchZoom by rememberUpdatedState(onPinchZoom)
 
-    Box(modifier = modifier) {
+    Box(
+        modifier = modifier.pointerInput(Unit) {
+            // Initial pass: the stage sees two-finger pinches before the 3D orbit controller and takes them.
+            awaitEachGesture {
+                awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                do {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    if (event.changes.count { it.pressed } >= 2) {
+                        val scale = event.calculateZoom()
+                        if (scale != 1f) currentOnPinchZoom(scale)
+                        event.changes.forEach { it.consume() }
+                    }
+                } while (event.changes.any { it.pressed })
+            }
+        },
+    ) {
         when (effectiveMode) {
             RobotRenderMode.THREE_D -> Robot3dCanvas(
                 state = state.robot,
                 accent = RobotColors.forAction(state.stableAction),
                 cameraDistance = state.cameraDistance,
-                onZoomIn = onZoomIn,
-                onZoomOut = onZoomOut,
                 modifier = Modifier.fillMaxSize(),
             )
 
@@ -227,13 +243,5 @@ private fun RobotStage(
                 modifier = Modifier.fillMaxSize(),
             )
         }
-
-        ZoomControls(
-            onZoomIn = onZoomIn,
-            onZoomOut = onZoomOut,
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(top = 12.dp, end = 12.dp),
-        )
     }
 }

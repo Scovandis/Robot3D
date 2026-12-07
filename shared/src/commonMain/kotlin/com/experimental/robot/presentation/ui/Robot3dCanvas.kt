@@ -88,8 +88,6 @@ fun Robot3dCanvas(
     state: RobotState,
     accent: Color = Color(0xFFFF9500),
     cameraDistance: Float = 4.6f,
-    onZoomIn: () -> Unit = {},
-    onZoomOut: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     if (LocalInspectionMode.current) {
@@ -146,31 +144,6 @@ fun Robot3dCanvas(
         FilamentSceneView(
             modifier = Modifier
                 .fillMaxSize()
-                .pointerInput(onZoomIn, onZoomOut) {
-                    awaitPointerEventScope {
-                        var pinchAccum = 1f
-                        while (true) {
-                            val event = awaitPointerEvent()
-                            val pressed = event.changes.filter { it.pressed }
-                            if (pressed.size >= 2) {
-                                val factor = event.calculateZoom()
-                                if (factor != 1f && factor.isFinite()) {
-                                    pinchAccum *= factor
-                                    if (pinchAccum >= 1.15f) {
-                                        onZoomIn()
-                                        pinchAccum = 1f
-                                    } else if (pinchAccum <= 0.87f) {
-                                        onZoomOut()
-                                        pinchAccum = 1f
-                                    }
-                                    pressed.forEach { it.consume() }
-                                }
-                            } else {
-                                pinchAccum = 1f
-                            }
-                        }
-                    }
-                }
                 .orbitGestures(orbit),
             cameraState = cameraState,
             skyboxState = skybox,

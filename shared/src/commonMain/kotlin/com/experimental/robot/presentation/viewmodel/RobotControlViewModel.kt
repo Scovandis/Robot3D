@@ -298,20 +298,13 @@ class RobotControlViewModel(
         _uiState.update { it.copy(renderMode = it.renderMode.toggled()) }
     }
 
-    fun zoomIn() {
+    /** [pinchScale] > 1 is a pinch-out (fingers apart) and moves the camera closer. */
+    fun zoomBy(pinchScale: Float) {
+        if (pinchScale <= 0f || !pinchScale.isFinite()) return
         _uiState.update {
             it.copy(
-                cameraDistance = (it.cameraDistance / RobotStageCamera.ZOOM_FACTOR)
-                    .coerceAtLeast(RobotStageCamera.MIN_DISTANCE),
-            )
-        }
-    }
-
-    fun zoomOut() {
-        _uiState.update {
-            it.copy(
-                cameraDistance = (it.cameraDistance * RobotStageCamera.ZOOM_FACTOR)
-                    .coerceAtMost(RobotStageCamera.MAX_DISTANCE),
+                cameraDistance = (it.cameraDistance / pinchScale)
+                    .coerceIn(RobotStageCamera.MIN_DISTANCE, RobotStageCamera.MAX_DISTANCE),
             )
         }
     }
