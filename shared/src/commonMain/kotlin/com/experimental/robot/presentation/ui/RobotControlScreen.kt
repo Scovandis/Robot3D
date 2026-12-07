@@ -19,14 +19,26 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.material3.Text
+import androidx.compose.ui.unit.sp
+import org.jetbrains.compose.resources.stringResource
+import theexcerimantal.shared.generated.resources.Res
+import theexcerimantal.shared.generated.resources.robot_stage_view_hint
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.experimental.robot.di.RobotGraph
@@ -87,8 +99,9 @@ fun RobotControlScreen(
 
                     RobotStage(
                         state = state,
-                        onZoomIn = viewModel::zoomIn,
-                        onZoomOut = viewModel::zoomOut,
+                        onPinchZoom = viewModel::zoomBy,
+                        onOrbit = viewModel::orbitBy,
+                        onResetView = viewModel::resetCameraView,
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
@@ -133,8 +146,9 @@ fun RobotControlScreen(
                 ) {
                     RobotStage(
                         state = state,
-                        onZoomIn = viewModel::zoomIn,
-                        onZoomOut = viewModel::zoomOut,
+                        onPinchZoom = viewModel::zoomBy,
+                        onOrbit = viewModel::orbitBy,
+                        onResetView = viewModel::resetCameraView,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(stageHeight)
@@ -204,20 +218,60 @@ fun RobotControlScreen(
 @Composable
 private fun RobotStage(
     state: RobotUiState,
-    onZoomIn: () -> Unit,
-    onZoomOut: () -> Unit,
+    onPinchZoom: (Float) -> Unit,
+    onOrbit: (Float, Float) -> Unit,
+    onResetView: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val effectiveMode = if (LocalInspectionMode.current) RobotRenderMode.THREE_D else state.renderMode
+    val currentOnPinchZoom by rememberUpdatedState(onPinchZoom)
+    val currentOnOrbit by rememberUpdatedState(onOrbit)
+    val currentOnResetView by rememberUpdatedState(onResetView)
 
-    Box(modifier = modifier) {
+    Box(
+        modifier = modifier
+            .pointerInput(Unit) { detectTapGestures(onDoubleTap = { currentOnResetView() }) }
+            .pointerInput(Unit) {
+            // Initial pass so the stage owns its drags and pinches before the page scroll sees them.
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                var pinched = false
+                var dragging = false
+                var travelled = 0f
+                do {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    val pressed = event.changes.filter { it.pressed }
+                    if (pressed.size >= 2) {
+                        pinched = true
+                        val scale = event.calculateZoom()
+                        if (scale != 1f) currentOnPinchZoom(scale)
+                        event.changes.forEach { it.consume() }
+                    } else if (pressed.size == 1 && !pinched) {
+                        // A finger left over after a pinch must not turn into a sudden orbit jump.
+                        val change = pressed.first()
+                        val delta = change.position - change.previousPosition
+                        if (!dragging) {
+                            travelled += delta.getDistance()
+                            dragging = travelled > viewConfiguration.touchSlop || change.id != down.id
+                        }
+                        if (dragging && delta != Offset.Zero) {
+                            currentOnOrbit(delta.x, delta.y)
+                            change.consume()
+                        }
+                    }
+                } while (event.changes.any { it.pressed })
+            }
+        },
+    ) {
         when (effectiveMode) {
             RobotRenderMode.THREE_D -> Robot3dCanvas(
                 state = state.robot,
                 accent = RobotColors.forAction(state.stableAction),
                 cameraDistance = state.cameraDistance,
-                onZoomIn = onZoomIn,
-                onZoomOut = onZoomOut,
+                cameraYaw = state.cameraYaw,
+                cameraPitch = state.cameraPitch,
+                cameraFocusX = state.cameraFocusX,
+                cameraFocusZ = state.cameraFocusZ,
                 modifier = Modifier.fillMaxSize(),
             )
 
@@ -228,12 +282,16 @@ private fun RobotStage(
             )
         }
 
-        ZoomControls(
-            onZoomIn = onZoomIn,
-            onZoomOut = onZoomOut,
+        Text(
+            text = stringResource(Res.string.robot_stage_view_hint),
+            color = RobotColors.textSecondary,
+            fontSize = 11.sp,
             modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(top = 12.dp, end = 12.dp),
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 8.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(Color.Black.copy(alpha = 0.45f))
+                .padding(horizontal = 10.dp, vertical = 4.dp),
         )
     }
 }

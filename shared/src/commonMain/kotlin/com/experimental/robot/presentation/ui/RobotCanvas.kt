@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import com.experimental.robot.domain.model.RobotAction
 import com.experimental.robot.domain.model.RobotState
+import com.experimental.robot.domain.motion.RobotRoom
 import com.experimental.robot.presentation.viewmodel.RobotStageCamera
 import kotlin.math.PI
 import kotlin.math.abs
@@ -29,13 +30,17 @@ fun RobotCanvas(
     Canvas(modifier = modifier) { drawRobotScene(state, cameraDistance) }
 }
 
+// The flat 2D stage keeps its old ±90 framing whatever the room size: each axis's farthest wall maps to 90.
+private val ROAM_X_TO_2D = 90f / maxOf(-RobotRoom.roamRangeX.start, RobotRoom.roamRangeX.endInclusive)
+private val ROAM_Z_TO_2D = 90f / maxOf(-RobotRoom.roamRangeZ.start, RobotRoom.roamRangeZ.endInclusive)
+
 private fun DrawScope.drawRobotScene(state: RobotState, cameraDistance: Float) {
     val accent = RobotColors.forAction(state.currentAction)
-    val depth = (1f + state.positionZ / 180f).coerceIn(0.55f, 1.6f)
+    val depth = (1f + state.positionZ * ROAM_Z_TO_2D / 180f).coerceIn(0.55f, 1.6f)
     val zoomScale = (RobotStageCamera.DEFAULT_DISTANCE / cameraDistance).coerceIn(0.35f, 2.2f)
     val unit = (size.minDimension / 100f) * depth * zoomScale
     val groundY = size.height * 0.80f
-    val centerX = size.width / 2f + state.positionX * 0.35f * unit
+    val centerX = size.width / 2f + state.positionX * ROAM_X_TO_2D * 0.35f * unit
 
     val yaw = state.rotationY * PI.toFloat() / 180f
     // Same heading as the 3D view and the motion engine: world (-sin r, cos r), +Z towards the viewer.

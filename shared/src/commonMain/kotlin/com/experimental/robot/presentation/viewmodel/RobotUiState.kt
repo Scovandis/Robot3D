@@ -16,9 +16,18 @@ import com.experimental.robot.domain.model.StopReason
 
 object RobotStageCamera {
     const val DEFAULT_DISTANCE = 4.2f
-    const val MIN_DISTANCE = 2.4f
-    const val MAX_DISTANCE = 12f
-    const val ZOOM_STEP = 0.8f
+    // Close enough to fill the stage with the robot's head and torso.
+    const val MIN_DISTANCE = 0.9f
+    // Far enough to frame the whole room (21 x 27 units) from outside its front wall.
+    const val MAX_DISTANCE = 36f
+
+    // Orbit angles in degrees around the robot. Pitch stays above the floor and short of straight down
+    // so the camera can never flip over or end up under the floor.
+    const val DEFAULT_YAW = 0f
+    const val DEFAULT_PITCH = 7f
+    const val MIN_PITCH = 2f
+    const val MAX_PITCH = 80f
+    const val DEGREES_PER_PX = 0.3f
 }
 
 data class FrameRates(
@@ -63,6 +72,12 @@ data class RobotUiState(
     val calibration: CalibrationUiState? = null,
     val renderMode: RobotRenderMode = RobotRenderMode.THREE_D,
     val cameraDistance: Float = RobotStageCamera.DEFAULT_DISTANCE,
+    val cameraYaw: Float = RobotStageCamera.DEFAULT_YAW,
+    val cameraPitch: Float = RobotStageCamera.DEFAULT_PITCH,
+    // Point the camera orbits, in robot motion units. It stays put while the robot walks and only
+    // jumps to the robot on a pinch-zoom or a view reset.
+    val cameraFocusX: Float = 0f,
+    val cameraFocusZ: Float = 0f,
 ) {
     val locked: Boolean get() = confidenceTier == ConfidenceTier.LOCKED && !halt.blocksMovement
 

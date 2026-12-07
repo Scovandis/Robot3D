@@ -86,17 +86,58 @@ class RobotControlViewModelTest {
     fun zoom_dan_render_mode_mengubah_ui_state_dalam_batas_aman() {
         val vm = createViewModel()
 
-        vm.zoomIn()
+        vm.zoomBy(1.2f)
         assertTrue(vm.uiState.value.cameraDistance < RobotStageCamera.DEFAULT_DISTANCE)
 
-        repeat(20) { vm.zoomIn() }
+        vm.zoomBy(0f)
+        vm.zoomBy(Float.NaN)
+        assertTrue(vm.uiState.value.cameraDistance < RobotStageCamera.DEFAULT_DISTANCE)
+
+        repeat(20) { vm.zoomBy(1.5f) }
         assertEquals(RobotStageCamera.MIN_DISTANCE, vm.uiState.value.cameraDistance)
 
-        repeat(30) { vm.zoomOut() }
+        repeat(30) { vm.zoomBy(0.6f) }
         assertEquals(RobotStageCamera.MAX_DISTANCE, vm.uiState.value.cameraDistance)
 
         vm.toggleRenderMode()
         assertEquals(RobotRenderMode.TWO_D, vm.uiState.value.renderMode)
+    }
+
+    @Test
+    fun orbit_kamera_tidak_bisa_menembus_lantai_atau_terbalik() {
+        val vm = createViewModel()
+
+        vm.orbitBy(dragXPx = 100f, dragYPx = 0f)
+        assertTrue(vm.uiState.value.cameraYaw != RobotStageCamera.DEFAULT_YAW, "geser horizontal memutar kamera")
+
+        vm.orbitBy(dragXPx = 0f, dragYPx = 100_000f)
+        assertEquals(RobotStageCamera.MAX_PITCH, vm.uiState.value.cameraPitch)
+
+        vm.orbitBy(dragXPx = 0f, dragYPx = -100_000f)
+        assertEquals(RobotStageCamera.MIN_PITCH, vm.uiState.value.cameraPitch)
+
+        vm.orbitBy(dragXPx = Float.NaN, dragYPx = 10f)
+        assertEquals(RobotStageCamera.MIN_PITCH, vm.uiState.value.cameraPitch)
+
+        vm.resetRobot()
+        assertEquals(RobotStageCamera.DEFAULT_YAW, vm.uiState.value.cameraYaw)
+        assertEquals(RobotStageCamera.DEFAULT_PITCH, vm.uiState.value.cameraPitch)
+    }
+
+    @Test
+    fun reset_tampilan_mengembalikan_kamera_tanpa_menyentuh_robot() {
+        val vm = createViewModel()
+        vm.orbitBy(dragXPx = 300f, dragYPx = 400f)
+        vm.zoomBy(0.2f)
+        val robotBefore = vm.uiState.value.robot
+
+        vm.resetCameraView()
+
+        val state = vm.uiState.value
+        assertEquals(RobotStageCamera.DEFAULT_DISTANCE, state.cameraDistance)
+        assertEquals(RobotStageCamera.DEFAULT_YAW, state.cameraYaw)
+        assertEquals(RobotStageCamera.DEFAULT_PITCH, state.cameraPitch)
+        assertEquals(robotBefore, state.robot)
     }
 
     @Test

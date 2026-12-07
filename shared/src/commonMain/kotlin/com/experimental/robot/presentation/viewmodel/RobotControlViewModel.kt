@@ -298,20 +298,40 @@ class RobotControlViewModel(
         _uiState.update { it.copy(renderMode = it.renderMode.toggled()) }
     }
 
-    fun zoomIn() {
+    /** [pinchScale] > 1 is a pinch-out (fingers apart) and moves the camera closer. */
+    fun zoomBy(pinchScale: Float) {
+        if (pinchScale <= 0f || !pinchScale.isFinite()) return
         _uiState.update {
             it.copy(
-                cameraDistance = (it.cameraDistance - RobotStageCamera.ZOOM_STEP)
-                    .coerceAtLeast(RobotStageCamera.MIN_DISTANCE),
+                cameraDistance = (it.cameraDistance / pinchScale)
+                    .coerceIn(RobotStageCamera.MIN_DISTANCE, RobotStageCamera.MAX_DISTANCE),
+                cameraFocusX = it.robot.positionX,
+                cameraFocusZ = it.robot.positionZ,
             )
         }
     }
 
-    fun zoomOut() {
+    /** One-finger drag on the stage, in px: horizontal turns around the robot, vertical tilts the view. */
+    fun orbitBy(dragXPx: Float, dragYPx: Float) {
+        if (!dragXPx.isFinite() || !dragYPx.isFinite()) return
         _uiState.update {
             it.copy(
-                cameraDistance = (it.cameraDistance + RobotStageCamera.ZOOM_STEP)
-                    .coerceAtMost(RobotStageCamera.MAX_DISTANCE),
+                cameraYaw = (it.cameraYaw - dragXPx * RobotStageCamera.DEGREES_PER_PX) % 360f,
+                cameraPitch = (it.cameraPitch + dragYPx * RobotStageCamera.DEGREES_PER_PX)
+                    .coerceIn(RobotStageCamera.MIN_PITCH, RobotStageCamera.MAX_PITCH),
+            )
+        }
+    }
+
+    /** Back to the default framing (front, slightly above, default distance) around the robot's current spot. */
+    fun resetCameraView() {
+        _uiState.update {
+            it.copy(
+                cameraDistance = RobotStageCamera.DEFAULT_DISTANCE,
+                cameraYaw = RobotStageCamera.DEFAULT_YAW,
+                cameraPitch = RobotStageCamera.DEFAULT_PITCH,
+                cameraFocusX = it.robot.positionX,
+                cameraFocusZ = it.robot.positionZ,
             )
         }
     }
@@ -335,6 +355,10 @@ class RobotControlViewModel(
                 emergencyProgress = 0f,
                 manualOverride = false,
                 cameraDistance = RobotStageCamera.DEFAULT_DISTANCE,
+                cameraYaw = RobotStageCamera.DEFAULT_YAW,
+                cameraPitch = RobotStageCamera.DEFAULT_PITCH,
+                cameraFocusX = 0f,
+                cameraFocusZ = 0f,
             )
         }
     }

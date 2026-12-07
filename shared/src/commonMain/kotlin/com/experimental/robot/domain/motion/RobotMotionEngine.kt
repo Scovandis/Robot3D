@@ -14,7 +14,8 @@ data class MotionConfig(
     val forwardSpeed: Float = 26f,
     val backwardSpeed: Float = 18f,
     val rotationSpeed: Float = 90f,
-    val positionRange: ClosedFloatingPointRange<Float> = -90f..90f,
+    val positionRangeX: ClosedFloatingPointRange<Float> = RobotRoom.roamRangeX,
+    val positionRangeZ: ClosedFloatingPointRange<Float> = RobotRoom.roamRangeZ,
     val crouchScaleY: Float = 0.6f,
     val standScaleY: Float = 1.0f,
     val scaleStiffness: Float = 9f,
@@ -93,8 +94,8 @@ class RobotMotionEngine(private val config: MotionConfig = MotionConfig()) {
         if (distance == 0f) return this
         val radians = rotationY * PI.toFloat() / 180f
         return copy(
-            positionX = (positionX - sin(radians) * distance).coerceIn(config.positionRange),
-            positionZ = (positionZ + cos(radians) * distance).coerceIn(config.positionRange),
+            positionX = (positionX - sin(radians) * distance).coerceIn(config.positionRangeX),
+            positionZ = (positionZ + cos(radians) * distance).coerceIn(config.positionRangeZ),
         )
     }
 
