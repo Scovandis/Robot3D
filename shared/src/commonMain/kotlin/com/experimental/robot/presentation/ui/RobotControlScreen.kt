@@ -270,6 +270,8 @@ private fun RobotStage(
                 cameraDistance = state.cameraDistance,
                 cameraYaw = state.cameraYaw,
                 cameraPitch = state.cameraPitch,
+                cameraFocusX = state.cameraFocusX,
+                cameraFocusZ = state.cameraFocusZ,
                 modifier = Modifier.fillMaxSize(),
             )
 

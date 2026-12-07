@@ -305,6 +305,8 @@ class RobotControlViewModel(
             it.copy(
                 cameraDistance = (it.cameraDistance / pinchScale)
                     .coerceIn(RobotStageCamera.MIN_DISTANCE, RobotStageCamera.MAX_DISTANCE),
+                cameraFocusX = it.robot.positionX,
+                cameraFocusZ = it.robot.positionZ,
             )
         }
     }
@@ -321,13 +323,15 @@ class RobotControlViewModel(
         }
     }
 
-    /** Back to the default framing (front, slightly above, default distance); the robot itself is untouched. */
+    /** Back to the default framing (front, slightly above, default distance) around the robot's current spot. */
     fun resetCameraView() {
         _uiState.update {
             it.copy(
                 cameraDistance = RobotStageCamera.DEFAULT_DISTANCE,
                 cameraYaw = RobotStageCamera.DEFAULT_YAW,
                 cameraPitch = RobotStageCamera.DEFAULT_PITCH,
+                cameraFocusX = it.robot.positionX,
+                cameraFocusZ = it.robot.positionZ,
             )
         }
     }
@@ -353,6 +357,8 @@ class RobotControlViewModel(
                 cameraDistance = RobotStageCamera.DEFAULT_DISTANCE,
                 cameraYaw = RobotStageCamera.DEFAULT_YAW,
                 cameraPitch = RobotStageCamera.DEFAULT_PITCH,
+                cameraFocusX = 0f,
+                cameraFocusZ = 0f,
             )
         }
     }

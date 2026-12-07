@@ -86,6 +86,8 @@ fun Robot3dCanvas(
     cameraDistance: Float = 4.6f,
     cameraYaw: Float = 0f,
     cameraPitch: Float = 7f,
+    cameraFocusX: Float = 0f,
+    cameraFocusZ: Float = 0f,
     modifier: Modifier = Modifier,
 ) {
     if (LocalInspectionMode.current) {
@@ -111,10 +113,10 @@ fun Robot3dCanvas(
         initialProjection = Projection.Perspective(fovDegrees = 48.0),
     )
 
-    // The camera orbits the robot's current spot on a sphere of radius cameraDistance; yaw/pitch/distance
-    // come from the ViewModel (clamped there), so the view can never flip or drift away from the robot.
+    // The camera orbits a fixed focus point (moved by the ViewModel only on pinch-zoom or reset, not while the
+    // robot walks) on a sphere of radius cameraDistance; yaw/pitch are clamped there so the view never flips.
     SideEffect {
-        val focus = Position(RobotRoom.toWorld(state.positionX), CAMERA_FOCUS_HEIGHT, RobotRoom.toWorld(state.positionZ))
+        val focus = Position(RobotRoom.toWorld(cameraFocusX), CAMERA_FOCUS_HEIGHT, RobotRoom.toWorld(cameraFocusZ))
         val yaw = cameraYaw * PI.toFloat() / 180f
         val pitch = cameraPitch * PI.toFloat() / 180f
         val flat = cameraDistance * cos(pitch)

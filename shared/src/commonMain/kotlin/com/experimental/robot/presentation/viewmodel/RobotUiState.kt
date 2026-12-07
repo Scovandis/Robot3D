@@ -74,6 +74,10 @@ data class RobotUiState(
     val cameraDistance: Float = RobotStageCamera.DEFAULT_DISTANCE,
     val cameraYaw: Float = RobotStageCamera.DEFAULT_YAW,
     val cameraPitch: Float = RobotStageCamera.DEFAULT_PITCH,
+    // Point the camera orbits, in robot motion units. It stays put while the robot walks and only
+    // jumps to the robot on a pinch-zoom or a view reset.
+    val cameraFocusX: Float = 0f,
+    val cameraFocusZ: Float = 0f,
 ) {
     val locked: Boolean get() = confidenceTier == ConfidenceTier.LOCKED && !halt.blocksMovement
 
