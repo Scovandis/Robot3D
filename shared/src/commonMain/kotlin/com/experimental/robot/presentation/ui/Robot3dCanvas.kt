@@ -124,11 +124,14 @@ fun Robot3dCanvas(
         val dz = eye.z - target.z
         val dist = sqrt(dx * dx + dy * dy + dz * dz)
         if (dist > 1e-4f) {
+            // Re-aim at the robot's current spot so zooming in closes on the robot even after it walked away.
+            val focus = Position(state.positionX / 55f, target.y, state.positionZ / 55f)
             val scale = cameraDistance / dist
+            cameraState.target = focus
             cameraState.eye = Position(
-                target.x + dx * scale,
-                target.y + dy * scale,
-                target.z + dz * scale,
+                focus.x + dx * scale,
+                focus.y + dy * scale,
+                focus.z + dz * scale,
             )
         }
         appliedDistance = cameraDistance
