@@ -48,7 +48,8 @@ class SafetyController(private val config: SafetyConfig = SafetyConfig()) {
             return block(command, HaltMode.STOP, StopReason.LOW_CONFIDENCE)
         }
 
-        if (command.isMoving && signals.detectionFps in 1 until config.minDetectionFps) {
+        // Turning on a stale picture of the hand is as unsafe as driving on one.
+        if (!command.isIdle && signals.detectionFps in 1 until config.minDetectionFps) {
             return block(command, HaltMode.STOP, StopReason.LOW_FRAME_RATE)
         }
 
