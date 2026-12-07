@@ -293,16 +293,19 @@ private fun RobotStage(
                 .padding(top = 8.dp, end = 8.dp),
         )
 
-        Text(
-            text = stringResource(Res.string.robot_stage_view_hint),
-            color = RobotColors.textSecondary,
-            fontSize = 11.sp,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 8.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .background(Color.Black.copy(alpha = 0.45f))
-                .padding(horizontal = 10.dp, vertical = 4.dp),
-        )
+        // Double-tap reset only exists for the 3D camera, and in 2D the hint would cover the heading arrow.
+        if (effectiveMode == RobotRenderMode.THREE_D) {
+            Text(
+                text = stringResource(Res.string.robot_stage_view_hint),
+                color = RobotColors.textSecondary,
+                fontSize = 11.sp,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 8.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(Color.Black.copy(alpha = 0.45f))
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
+            )
+        }
     }
 }
