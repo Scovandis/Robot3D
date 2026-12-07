@@ -24,6 +24,8 @@
     <string name="camera_bind_failed_format">camera unavailable (%1$s)</string>
     <string name="camera_unavailable">Camera not\navailable</string>
     <string name="camera_gesture_unsupported">Gesture control is only available on Android. Use manual control.</string>
+    <string name="desktop_camera_not_found">No USB camera found. Plug one in and reopen the app, or use manual control.</string>
+    <string name="desktop_gesture_pending">Camera on. Desktop gesture detection is not available yet; use manual control.</string>
 
     <!-- Telemetry card -->
     <string name="telemetry_title">Telemetry</string>

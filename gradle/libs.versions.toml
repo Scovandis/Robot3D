@@ -18,6 +18,9 @@ kotlinx-serialization = "1.11.0"
 material3 = "1.11.0-alpha07"
 mediapipeTasksVision = "0.10.26.1"
 filament = "0.4.0"
+bytedeco-opencv = "4.14.0-1.5.14"
+bytedeco-openblas = "0.3.34-1.5.14"
+bytedeco-javacpp = "1.5.14"
 navigation3 = "1.1.0-alpha04"
 
 [libraries]
@@ -45,6 +48,9 @@ androidx-camera-camera2 = { module = "androidx.camera:camera-camera2", version.r
 androidx-camera-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "cameraX" }
 androidx-camera-view = { module = "androidx.camera:camera-view", version.ref = "cameraX" }
 mediapipe-tasksVision = { module = "com.google.mediapipe:tasks-vision", version.ref = "mediapipeTasksVision" }
+bytedeco-opencv = { module = "org.bytedeco:opencv", version.ref = "bytedeco-opencv" }
+bytedeco-openblas = { module = "org.bytedeco:openblas", version.ref = "bytedeco-openblas" }
+bytedeco-javacpp = { module = "org.bytedeco:javacpp", version.ref = "bytedeco-javacpp" }
 kotlinx-coroutinesSwing = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-swing", version.ref = "kotlinx-coroutines" }
 kotlinx-serializationCore = { module = "org.jetbrains.kotlinx:kotlinx-serialization-core", version.ref = "kotlinx-serialization" }
 navigation3-ui = { module = "org.jetbrains.androidx.navigation3:navigation3-ui", version.ref = "navigation3" }

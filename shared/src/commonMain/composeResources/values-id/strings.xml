@@ -24,6 +24,8 @@
     <string name="camera_bind_failed_format">kamera tidak dapat dibuka (%1$s)</string>
     <string name="camera_unavailable">Kamera tidak\ntersedia</string>
     <string name="camera_gesture_unsupported">Kontrol gestur hanya tersedia di Android. Gunakan kontrol manual.</string>
+    <string name="desktop_camera_not_found">Kamera USB tidak ditemukan. Colokkan kamera lalu buka ulang aplikasi, atau gunakan kontrol manual.</string>
+    <string name="desktop_gesture_pending">Kamera aktif. Deteksi gestur di desktop belum tersedia, gunakan kontrol manual.</string>
 
     <!-- Telemetry card -->
     <string name="telemetry_title">Telemetri</string>
