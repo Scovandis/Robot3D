@@ -301,7 +301,7 @@ class RobotControlViewModel(
     fun zoomIn() {
         _uiState.update {
             it.copy(
-                cameraDistance = (it.cameraDistance - RobotStageCamera.ZOOM_STEP)
+                cameraDistance = (it.cameraDistance / RobotStageCamera.ZOOM_FACTOR)
                     .coerceAtLeast(RobotStageCamera.MIN_DISTANCE),
             )
         }
@@ -310,7 +310,7 @@ class RobotControlViewModel(
     fun zoomOut() {
         _uiState.update {
             it.copy(
-                cameraDistance = (it.cameraDistance + RobotStageCamera.ZOOM_STEP)
+                cameraDistance = (it.cameraDistance * RobotStageCamera.ZOOM_FACTOR)
                     .coerceAtMost(RobotStageCamera.MAX_DISTANCE),
             )
         }
