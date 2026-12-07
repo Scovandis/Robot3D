@@ -5,8 +5,8 @@ import kotlin.math.sqrt
 data class ControlSpaceConfig(
     val neutralX: Float = 0.5f,
     val neutralY: Float = 0.5f,
-    val lowThreshold: Float = 0.35f,
-    val highThreshold: Float = 0.65f,
+    // Zone edges sit this far either side of the (calibrated) neutral point on each axis.
+    val zoneOffset: Float = 0.15f,
     val hysteresis: Float = 0.03f,
     val deadRadius: Float = 0.15f,
     val fullSpeedRadius: Float = 0.42f,
@@ -29,8 +29,8 @@ class ControlSpace(private var config: ControlSpaceConfig = ControlSpaceConfig()
     private var vertical: AxisZone = AxisZone.CENTER
 
     fun resolve(x: Float, y: Float): ControlVector {
-        horizontal = gate(x, horizontal)
-        vertical = gate(y, vertical)
+        horizontal = gate(x, config.neutralX, horizontal)
+        vertical = gate(y, config.neutralY, vertical)
         return ControlVector(
             horizontal = horizontal,
             vertical = vertical,
@@ -48,17 +48,21 @@ class ControlSpace(private var config: ControlSpaceConfig = ControlSpaceConfig()
         vertical = AxisZone.CENTER
     }
 
-    private fun gate(value: Float, current: AxisZone): AxisZone = when (current) {
-        AxisZone.CENTER -> fromCenter(value)
-        AxisZone.LOW ->
-            if (value <= config.lowThreshold + config.hysteresis) AxisZone.LOW else fromCenter(value)
-        AxisZone.HIGH ->
-            if (value >= config.highThreshold - config.hysteresis) AxisZone.HIGH else fromCenter(value)
+    private fun gate(value: Float, neutral: Float, current: AxisZone): AxisZone {
+        val low = neutral - config.zoneOffset
+        val high = neutral + config.zoneOffset
+        return when (current) {
+            AxisZone.CENTER -> fromCenter(value, low, high)
+            AxisZone.LOW ->
+                if (value <= low + config.hysteresis) AxisZone.LOW else fromCenter(value, low, high)
+            AxisZone.HIGH ->
+                if (value >= high - config.hysteresis) AxisZone.HIGH else fromCenter(value, low, high)
+        }
     }
 
-    private fun fromCenter(value: Float): AxisZone = when {
-        value < config.lowThreshold -> AxisZone.LOW
-        value > config.highThreshold -> AxisZone.HIGH
+    private fun fromCenter(value: Float, low: Float, high: Float): AxisZone = when {
+        value < low -> AxisZone.LOW
+        value > high -> AxisZone.HIGH
         else -> AxisZone.CENTER
     }
 

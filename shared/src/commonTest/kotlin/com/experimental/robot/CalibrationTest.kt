@@ -106,9 +106,45 @@ class CalibrationRecorderTest {
     }
 
     @Test
+    fun jangkauan_diambil_dari_rata_rata_jarak_empat_arah_ke_pusat() {
+        val recorder = recorder()
+        fill(recorder, CalibrationStep.CENTER, 0.50f, 0.50f)
+        fill(recorder, CalibrationStep.UP, 0.50f, 0.15f)
+        fill(recorder, CalibrationStep.DOWN, 0.50f, 0.85f)
+        fill(recorder, CalibrationStep.LEFT, 0.15f, 0.50f)
+        fill(recorder, CalibrationStep.RIGHT, 0.85f, 0.50f)
+
+        val profile = recorder.build()
+
+        assertEquals(0.35f, profile.reach ?: 0f, 0.001f)
+        val control = profile.applyTo(ControlSpaceConfig())
+        assertEquals(0.35f * CalibrationProfile.REACH_TO_FULL_SPEED, control.fullSpeedRadius, 0.001f)
+    }
+
+    @Test
+    fun tanpa_langkah_arah_radius_kecepatan_penuh_tetap_bawaan() {
+        val recorder = recorder()
+        fill(recorder, CalibrationStep.CENTER, 0.45f, 0.55f)
+
+        val profile = recorder.build()
+
+        assertEquals(null, profile.reach)
+        assertEquals(ControlSpaceConfig().fullSpeedRadius, profile.applyTo(ControlSpaceConfig()).fullSpeedRadius)
+    }
+
+    @Test
+    fun jangkauan_sangat_pendek_tetap_menyisakan_rentang_kecepatan() {
+        val base = ControlSpaceConfig()
+
+        val control = CalibrationProfile(reach = 0.05f).applyTo(base)
+
+        assertEquals(base.deadRadius + CalibrationProfile.MIN_SPEED_BAND, control.fullSpeedRadius, 0.0001f)
+    }
+
+    @Test
     fun langkah_kalibrasi_berurutan_dan_berakhir() {
         assertEquals(CalibrationStep.UP, CalibrationStep.CENTER.next)
-        assertEquals(null, CalibrationStep.FIST.next)
+        assertEquals(null, CalibrationStep.RIGHT.next)
     }
 }
 

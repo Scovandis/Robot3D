@@ -28,14 +28,25 @@ data class CalibrationProfile(
     val handSpan: Float = 0.18f,
     val neutralX: Float = 0.5f,
     val neutralY: Float = 0.5f,
+    /** Average wrist travel from center to the up/down/left/right poses; null until those steps are recorded. */
+    val reach: Float? = null,
 ) {
     fun applyTo(base: ControlSpaceConfig): ControlSpaceConfig = base.copy(
         neutralX = neutralX,
         neutralY = neutralY,
+        fullSpeedRadius = reach
+            ?.let { (it * REACH_TO_FULL_SPEED).coerceIn(base.deadRadius + MIN_SPEED_BAND, MAX_FULL_SPEED_RADIUS) }
+            ?: base.fullSpeedRadius,
     )
 
     companion object {
         val DEFAULT = CalibrationProfile()
+
+        // Full speed a little before the user's comfortable extreme, so it is reachable without straining.
+        const val REACH_TO_FULL_SPEED = 0.9f
+        // Keep a usable band between the dead zone and full speed even for a very short reach.
+        const val MIN_SPEED_BAND = 0.10f
+        const val MAX_FULL_SPEED_RADIUS = 0.5f
     }
 }
 
@@ -44,8 +55,7 @@ enum class CalibrationStep {
     UP,
     DOWN,
     LEFT,
-    RIGHT,
-    FIST;
+    RIGHT;
 
     val next: CalibrationStep? get() = entries.getOrNull(ordinal + 1)
 }
@@ -94,14 +104,29 @@ class CalibrationRecorder(private val minSamplesPerStep: Int = 12) {
         val spans = samples.values.filter { it.count > 0 }.map { it.meanSpan }
         val handSpan = if (spans.isEmpty()) fallback.handSpan else spans.average().toFloat()
 
+        val reaches = DIRECTION_STEPS
+            .mapNotNull { step -> samples[step]?.takeIf { it.count > 0 } }
+            .map { HandScaleNormalizer.distance(HandPoint(it.meanX, it.meanY), HandPoint(neutralX, neutralY)) }
+        val reach = if (reaches.isEmpty()) fallback.reach else reaches.average().toFloat()
+
         return CalibrationProfile(
             handSpan = handSpan,
             neutralX = neutralX,
             neutralY = neutralY,
+            reach = reach,
         )
     }
 
     fun reset() {
         samples.clear()
+    }
+
+    private companion object {
+        val DIRECTION_STEPS = listOf(
+            CalibrationStep.UP,
+            CalibrationStep.DOWN,
+            CalibrationStep.LEFT,
+            CalibrationStep.RIGHT,
+        )
     }
 }

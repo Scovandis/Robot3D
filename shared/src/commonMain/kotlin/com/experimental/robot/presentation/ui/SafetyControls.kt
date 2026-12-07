@@ -25,6 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.experimental.robot.domain.calibration.CalibrationStep
 import com.experimental.robot.presentation.viewmodel.CalibrationUiState
 import com.experimental.robot.presentation.viewmodel.RobotUiState
 import org.jetbrains.compose.resources.stringResource
@@ -129,7 +130,7 @@ fun CalibrationOverlay(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            text = stringResource(Res.string.calibration_title_format, calibration.step.ordinal + 1),
+            text = stringResource(Res.string.calibration_title_format, calibration.step.ordinal + 1, CalibrationStep.entries.size),
             color = RobotColors.accent,
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,

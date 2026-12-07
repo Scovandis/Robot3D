@@ -86,6 +86,30 @@ class ControlSpaceTest {
     }
 
     @Test
+    fun zona_arah_ikut_bergeser_bersama_titik_netral_hasil_kalibrasi() {
+        val shifted = ControlSpace(config.copy(neutralX = 0.70f, neutralY = 0.30f))
+
+        val atNeutral = shifted.resolve(0.70f, 0.30f)
+        assertEquals(AxisZone.CENTER, atNeutral.horizontal, "diam di titik netral = tengah")
+        assertEquals(AxisZone.CENTER, atNeutral.vertical)
+        assertEquals(0f, atNeutral.magnitude)
+
+        val leftOfNeutral = shifted.resolve(0.50f, 0.30f)
+        assertEquals(AxisZone.LOW, leftOfNeutral.horizontal, "jauh di kiri titik netral = LOW")
+        assertTrue(leftOfNeutral.magnitude > 0f, "zona dan kecepatan harus sepakat tangan sudah bergerak")
+    }
+
+    @Test
+    fun jangkauan_pendek_hasil_kalibrasi_tetap_mencapai_kecepatan_penuh() {
+        val space = space()
+        assertTrue(space.resolve(0.5f, 0.5f - 0.25f).magnitude < 1f, "bawaan: 0.25 belum kecepatan penuh")
+
+        space.reconfigure(CalibrationProfile(reach = 0.25f)::applyTo)
+
+        assertEquals(1f, space.resolve(0.5f, 0.5f - 0.25f).magnitude)
+    }
+
+    @Test
     fun reset_mengembalikan_zona_ke_center() {
         val space = space()
         space.resolve(0.20f, 0.5f)
