@@ -9,6 +9,10 @@ plugins {
 }
 
 kotlin {
+    // Filament's desktop backend (filament-ffm) uses the Foreign Function & Memory API, final since JDK 22.
+    // Compile and test the JVM side on the current LTS; Gradle downloads it via the foojay resolver.
+    jvmToolchain(25)
+
     listOf(
         iosArm64(),
         iosSimulatorArm64()
