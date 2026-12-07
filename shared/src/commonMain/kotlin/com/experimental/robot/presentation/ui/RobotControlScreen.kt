@@ -102,6 +102,7 @@ fun RobotControlScreen(
                         onPinchZoom = viewModel::zoomBy,
                         onOrbit = viewModel::orbitBy,
                         onResetView = viewModel::resetCameraView,
+                        onToggleRenderMode = viewModel::toggleRenderMode,
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
@@ -149,6 +150,7 @@ fun RobotControlScreen(
                         onPinchZoom = viewModel::zoomBy,
                         onOrbit = viewModel::orbitBy,
                         onResetView = viewModel::resetCameraView,
+                        onToggleRenderMode = viewModel::toggleRenderMode,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(stageHeight)
@@ -221,6 +223,7 @@ private fun RobotStage(
     onPinchZoom: (Float) -> Unit,
     onOrbit: (Float, Float) -> Unit,
     onResetView: () -> Unit,
+    onToggleRenderMode: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val effectiveMode = if (LocalInspectionMode.current) RobotRenderMode.THREE_D else state.renderMode
@@ -282,16 +285,27 @@ private fun RobotStage(
             )
         }
 
-        Text(
-            text = stringResource(Res.string.robot_stage_view_hint),
-            color = RobotColors.textSecondary,
-            fontSize = 11.sp,
+        StageViewToggle(
+            mode = effectiveMode,
+            onSelect = { onToggleRenderMode() },
             modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 8.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .background(Color.Black.copy(alpha = 0.45f))
-                .padding(horizontal = 10.dp, vertical = 4.dp),
+                .align(Alignment.TopEnd)
+                .padding(top = 8.dp, end = 8.dp),
         )
+
+        // Double-tap reset only exists for the 3D camera, and in 2D the hint would cover the heading arrow.
+        if (effectiveMode == RobotRenderMode.THREE_D) {
+            Text(
+                text = stringResource(Res.string.robot_stage_view_hint),
+                color = RobotColors.textSecondary,
+                fontSize = 11.sp,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 8.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(Color.Black.copy(alpha = 0.45f))
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
+            )
+        }
     }
 }
