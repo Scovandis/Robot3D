@@ -144,7 +144,7 @@ class CalibrationRecorderTest {
     @Test
     fun langkah_kalibrasi_berurutan_dan_berakhir() {
         assertEquals(CalibrationStep.UP, CalibrationStep.CENTER.next)
-        assertEquals(null, CalibrationStep.FIST.next)
+        assertEquals(null, CalibrationStep.RIGHT.next)
     }
 }
 

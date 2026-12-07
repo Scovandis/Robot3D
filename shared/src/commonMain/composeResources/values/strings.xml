@@ -105,10 +105,9 @@
     <string name="calibration_step_down">Lower your hand down</string>
     <string name="calibration_step_left">Move your hand to the left</string>
     <string name="calibration_step_right">Move your hand to the right</string>
-    <string name="calibration_step_fist">Make a fist</string>
 
     <!-- Calibration overlay -->
-    <string name="calibration_title_format">CALIBRATION %1$d/6</string>
+    <string name="calibration_title_format">CALIBRATION %1$d/%2$d</string>
     <string name="calibration_sample_enough">Enough samples - continue to the next step.</string>
     <string name="calibration_hold_position">Hold the position until samples are collected.</string>
     <string name="calibration_next">NEXT</string>

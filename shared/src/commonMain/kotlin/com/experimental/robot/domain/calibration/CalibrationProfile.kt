@@ -55,8 +55,7 @@ enum class CalibrationStep {
     UP,
     DOWN,
     LEFT,
-    RIGHT,
-    FIST;
+    RIGHT;
 
     val next: CalibrationStep? get() = entries.getOrNull(ordinal + 1)
 }

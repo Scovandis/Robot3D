@@ -105,10 +105,9 @@
     <string name="calibration_step_down">Turunkan tangan ke bawah</string>
     <string name="calibration_step_left">Gerakkan tangan ke kiri</string>
     <string name="calibration_step_right">Gerakkan tangan ke kanan</string>
-    <string name="calibration_step_fist">Kepalkan tangan</string>
 
     <!-- Calibration overlay -->
-    <string name="calibration_title_format">KALIBRASI %1$d/6</string>
+    <string name="calibration_title_format">KALIBRASI %1$d/%2$d</string>
     <string name="calibration_sample_enough">Sampel cukup - lanjut ke langkah berikutnya.</string>
     <string name="calibration_hold_position">Tahan posisi sampai sampel terkumpul.</string>
     <string name="calibration_next">LANJUT</string>

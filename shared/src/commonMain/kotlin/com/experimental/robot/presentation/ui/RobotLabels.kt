@@ -15,7 +15,6 @@ import theexcerimantal.shared.generated.resources.action_rotate_left
 import theexcerimantal.shared.generated.resources.action_rotate_right
 import theexcerimantal.shared.generated.resources.calibration_step_center
 import theexcerimantal.shared.generated.resources.calibration_step_down
-import theexcerimantal.shared.generated.resources.calibration_step_fist
 import theexcerimantal.shared.generated.resources.calibration_step_left
 import theexcerimantal.shared.generated.resources.calibration_step_right
 import theexcerimantal.shared.generated.resources.calibration_step_up
@@ -95,7 +94,6 @@ fun CalibrationStep.instructionRes(): StringResource = when (this) {
     CalibrationStep.DOWN -> Res.string.calibration_step_down
     CalibrationStep.LEFT -> Res.string.calibration_step_left
     CalibrationStep.RIGHT -> Res.string.calibration_step_right
-    CalibrationStep.FIST -> Res.string.calibration_step_fist
 }
 
 fun HaltMode.labelRes(): StringResource = when (this) {
