@@ -25,7 +25,12 @@ class HandLandmarkerDetector(
     private val stream: HandLandmarkStream,
 ) {
 
+    @Volatile
     private var landmarker: HandLandmarker? = null
+
+    @Volatile
+    private var closed = false
+    private val lifecycleLock = Any()
     private var lastTimestampMs = 0L
 
     private val cameraRate = FrameRateMeter()
@@ -39,7 +44,9 @@ class HandLandmarkerDetector(
     }
 
     fun setup() {
-        if (landmarker != null) return
+        synchronized(lifecycleLock) {
+            if (closed || landmarker != null) return
+        }
         stream.publishStatus(TrackerStatus.Initializing)
         try {
             val baseOptions = BaseOptions.builder()
@@ -61,7 +68,14 @@ class HandLandmarkerDetector(
                 }
                 .build()
 
-            landmarker = HandLandmarker.createFromOptions(context, options)
+            val created = HandLandmarker.createFromOptions(context, options)
+            synchronized(lifecycleLock) {
+                if (closed) {
+                    created.close()
+                    return
+                }
+                landmarker = created
+            }
             stream.publishStatus(TrackerStatus.Running)
         } catch (t: Throwable) {
             Log.e(TAG, "Gagal memuat $MODEL_ASSET", t)
@@ -86,14 +100,20 @@ class HandLandmarkerDetector(
             imageProxy.close()
         }
         if (bitmap == null) return
+        stream.publishFrameAspect(bitmap.width.toFloat() / bitmap.height)
 
         val mpImage: MPImage = BitmapImageBuilder(bitmap).build()
         detector.detectAsync(mpImage, nextTimestampMs())
     }
 
     fun close() {
-        landmarker?.close()
-        landmarker = null
+        val toClose: HandLandmarker?
+        synchronized(lifecycleLock) {
+            closed = true
+            toClose = landmarker
+            landmarker = null
+        }
+        toClose?.close()
         scratch?.recycle()
         scratch = null
         cameraRate.reset()
@@ -135,7 +155,7 @@ class HandLandmarkerDetector(
                     "Right" -> Handedness.RIGHT
                     else -> Handedness.UNKNOWN
                 },
-                confidence = category?.score() ?: 0f,
+                confidence = maxOf(category?.score() ?: 0f, MIN_DETECTED_HAND_CONFIDENCE),
                 timestampMs = result.timestampMs(),
             )
         )
@@ -144,5 +164,8 @@ class HandLandmarkerDetector(
     private companion object {
         const val TAG = "HandLandmarkerDetector"
         const val MODEL_ASSET = "hand_landmarker.task"
+        // MediaPipe's handedness category score measures Left-vs-Right certainty, not hand presence;
+        // once a hand passes minHandPresenceConfidence, don't let Left/Right ambiguity block locking.
+        const val MIN_DETECTED_HAND_CONFIDENCE = 0.92f
     }
 }

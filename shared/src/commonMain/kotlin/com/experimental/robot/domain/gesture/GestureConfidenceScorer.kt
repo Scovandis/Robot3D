@@ -2,9 +2,7 @@ package com.experimental.robot.domain.gesture
 
 import com.experimental.robot.domain.model.HandFrame
 import com.experimental.robot.domain.model.HandLandmarkIndex as L
-import com.experimental.robot.domain.model.HandPoint
 import com.experimental.robot.domain.model.RobotAction
-import kotlin.math.sqrt
 
 class GestureConfidenceScorer(
     private val gestureConfig: GestureConfig = GestureConfig(),
@@ -33,22 +31,17 @@ class GestureConfidenceScorer(
     }
 
     private fun fingerClarity(hand: HandFrame, tip: Int, pip: Int, open: Boolean): Float {
-        val margin = (hand[pip].y - gestureConfig.fingerExtensionMargin) - hand[tip].y
+        val margin = HandGeometry.reachRatio(hand, tip, pip) - gestureConfig.fingerExtensionRatio
         return ramp(if (open) margin else -margin, config.extensionSpan)
     }
 
     private fun thumbClarity(hand: HandFrame, open: Boolean): Float {
-        val wrist = hand[L.WRIST]
-        val tipDistance = distance(hand[L.THUMB_TIP], wrist)
-        val ipThreshold = distance(hand[L.THUMB_IP], wrist) * gestureConfig.thumbExtensionRatio
-        val margin = tipDistance - ipThreshold
-        return ramp(if (open) margin else -margin, config.thumbSpan)
-    }
-
-    private fun distance(a: HandPoint, b: HandPoint): Float {
-        val dx = a.x - b.x
-        val dy = a.y - b.y
-        return sqrt(dx * dx + dy * dy)
+        val wristMargin = HandGeometry.reachRatio(hand, L.THUMB_TIP, L.THUMB_IP) - gestureConfig.thumbExtensionRatio
+        val wristClarity = ramp(if (open) wristMargin else -wristMargin, config.thumbSpan)
+        val palmSpread = HandGeometry.thumbPalmSpreadRatio(hand) ?: return wristClarity
+        val spreadMargin = palmSpread - gestureConfig.thumbPalmSpreadRatio
+        val spreadClarity = ramp(if (open) spreadMargin else -spreadMargin, config.thumbSpreadSpan)
+        return if (open) minOf(wristClarity, spreadClarity) else maxOf(wristClarity, spreadClarity)
     }
 
     private fun ramp(value: Float, span: Float): Float =

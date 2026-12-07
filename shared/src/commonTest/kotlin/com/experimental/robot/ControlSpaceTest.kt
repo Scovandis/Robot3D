@@ -1,5 +1,6 @@
 package com.experimental.robot
 
+import com.experimental.robot.domain.calibration.CalibrationProfile
 import com.experimental.robot.domain.command.AxisZone
 import com.experimental.robot.domain.command.ControlSpace
 import com.experimental.robot.domain.command.ControlSpaceConfig
@@ -92,5 +93,16 @@ class ControlSpaceTest {
         space.reset()
 
         assertEquals(AxisZone.CENTER, space.resolve(0.36f, 0.5f).horizontal)
+    }
+
+    @Test
+    fun kalibrasi_memindahkan_titik_netral_kecepatan() {
+        val space = space()
+        assertTrue(space.resolve(0.70f, 0.70f).magnitude > 0f)
+
+        space.reconfigure(CalibrationProfile(neutralX = 0.70f, neutralY = 0.70f)::applyTo)
+
+        assertEquals(0f, space.resolve(0.70f, 0.70f).magnitude)
+        assertTrue(space.resolve(0.5f, 0.5f).magnitude > 0f)
     }
 }

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -75,7 +76,7 @@ fun SafetyBanner(
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(
-            text = state.halt.name,
+            text = stringResource(state.halt.labelRes()),
             color = RobotColors.danger,
             fontSize = 13.sp,
             fontWeight = FontWeight.Bold,
@@ -181,13 +182,15 @@ private fun CalibrationButton(label: String, enabled: Boolean, onTap: () -> Unit
     val tint = if (enabled) RobotColors.accent else RobotColors.fingerOff
     Box(
         modifier = Modifier
+            .sizeIn(minWidth = 88.dp, minHeight = 48.dp)
             .clip(RoundedCornerShape(8.dp))
             .background(RobotColors.fingerOff.copy(alpha = 0.35f))
             .border(1.dp, tint.copy(alpha = 0.7f), RoundedCornerShape(8.dp))
             .pointerInput(enabled) {
                 detectTapGestures(onTap = { if (enabled) onTap() })
             }
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center,
     ) {
         Text(text = label, color = tint, fontSize = 12.sp, fontWeight = FontWeight.Bold)
     }

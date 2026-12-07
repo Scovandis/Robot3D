@@ -10,6 +10,9 @@ data class FingerState(
     val extendedCount: Int
         get() = listOf(index, middle, ring, pinky).count { it }
 
+    val totalExtendedCount: Int
+        get() = extendedCount + if (thumb) 1 else 0
+
     val isFist: Boolean
         get() = extendedCount == 0 && !thumb
 

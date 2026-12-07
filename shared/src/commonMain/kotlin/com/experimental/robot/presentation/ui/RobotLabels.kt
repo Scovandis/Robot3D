@@ -2,6 +2,7 @@ package com.experimental.robot.presentation.ui
 
 import com.experimental.robot.domain.calibration.CalibrationStep
 import com.experimental.robot.domain.gesture.ConfidenceTier
+import com.experimental.robot.domain.model.HaltMode
 import com.experimental.robot.domain.model.RobotAction
 import com.experimental.robot.domain.model.StopReason
 import org.jetbrains.compose.resources.StringResource
@@ -28,6 +29,10 @@ import theexcerimantal.shared.generated.resources.gesture_subtitle_forward
 import theexcerimantal.shared.generated.resources.gesture_subtitle_idle
 import theexcerimantal.shared.generated.resources.gesture_subtitle_rotate_left
 import theexcerimantal.shared.generated.resources.gesture_subtitle_rotate_right
+import theexcerimantal.shared.generated.resources.halt_emergency_stop
+import theexcerimantal.shared.generated.resources.halt_running
+import theexcerimantal.shared.generated.resources.halt_safety_lock
+import theexcerimantal.shared.generated.resources.halt_stop
 import theexcerimantal.shared.generated.resources.stop_reason_battery
 import theexcerimantal.shared.generated.resources.stop_reason_command_timeout
 import theexcerimantal.shared.generated.resources.stop_reason_emergency
@@ -91,4 +96,11 @@ fun CalibrationStep.instructionRes(): StringResource = when (this) {
     CalibrationStep.LEFT -> Res.string.calibration_step_left
     CalibrationStep.RIGHT -> Res.string.calibration_step_right
     CalibrationStep.FIST -> Res.string.calibration_step_fist
+}
+
+fun HaltMode.labelRes(): StringResource = when (this) {
+    HaltMode.RUNNING -> Res.string.halt_running
+    HaltMode.STOP -> Res.string.halt_stop
+    HaltMode.EMERGENCY_STOP -> Res.string.halt_emergency_stop
+    HaltMode.SAFETY_LOCK -> Res.string.halt_safety_lock
 }

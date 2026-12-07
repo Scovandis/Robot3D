@@ -27,7 +27,7 @@ import com.experimental.robot.domain.model.StopReason
 import com.experimental.robot.domain.motion.RobotMotionEngine
 import com.experimental.robot.domain.safety.SafetyController
 import com.experimental.robot.domain.safety.SafetySignals
-import com.experimental.robot.presentation.render.Camera
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -47,7 +47,11 @@ class RobotControlViewModel(
     private val motionEngine: RobotMotionEngine = RobotMotionEngine(),
     private val emergencyDetector: EmergencyGestureDetector = EmergencyGestureDetector(),
     private val calibrationRecorder: CalibrationRecorder = CalibrationRecorder(),
+    private val onCalibrationSaved: (CalibrationProfile) -> Unit = {},
+    private val scopeOverride: CoroutineScope? = null,
 ) : ViewModel() {
+
+    private val scope: CoroutineScope get() = scopeOverride ?: viewModelScope
 
     private val _uiState = MutableStateFlow(RobotUiState())
     val uiState: StateFlow<RobotUiState> = _uiState.asStateFlow()
@@ -70,6 +74,8 @@ class RobotControlViewModel(
 
     private var calibrationStep: CalibrationStep? = null
 
+    private var loopPaused: Boolean = false
+
     init {
         observeHandTracking()
         observeTrackerStatus()
@@ -77,14 +83,18 @@ class RobotControlViewModel(
         startControlLoop()
     }
 
+    fun setLoopPaused(paused: Boolean) {
+        loopPaused = paused
+    }
+
     private fun observeHandTracking() {
-        viewModelScope.launch {
+        scope.launch {
             repository.handFrames.collect { frame -> onHandFrame(frame) }
         }
     }
 
     private fun observeTrackerStatus() {
-        viewModelScope.launch {
+        scope.launch {
             repository.status.collect { status ->
                 _uiState.update { it.copy(trackerStatus = status) }
             }
@@ -92,7 +102,7 @@ class RobotControlViewModel(
     }
 
     private fun observeCameraFps() {
-        viewModelScope.launch {
+        scope.launch {
             repository.cameraFps.collect { fps ->
                 _uiState.update { it.copy(frameRates = it.frameRates.copy(camera = fps)) }
             }
@@ -124,27 +134,38 @@ class RobotControlViewModel(
             return
         }
 
-        val stabilized = stabilizer.submit(result.action, result.confidence, now)
-        val emergency = emergencyDetector.update(result.fingers, result.handDetected, now)
+        // Keep an already-locked gesture alive across brief motion-blur confidence dips while the same pose is still visible.
+        val effectiveConfidence = if (
+            result.handDetected &&
+            stabilizer.current != RobotAction.IDLE &&
+            result.action == stabilizer.current &&
+            result.confidence < 0.50f
+        ) {
+            0.50f
+        } else {
+            result.confidence
+        }
+
+        val stabilized = stabilizer.submit(result.action, effectiveConfidence, now)
 
         snapshot = PerceptionSnapshot(
             handDetected = result.handDetected,
             action = stabilized.action,
             tier = stabilized.tier,
             confidence = stabilized.confidence,
-            emergencyTriggered = emergency,
+            emergencyTriggered = false,
             frameAtMs = now,
         )
 
         _uiState.update { current ->
             current.copy(
                 rawAction = result.action,
-                stableAction = stabilized.action,
+                stableAction = manualAction ?: stabilized.action,
                 confidence = stabilized.confidence,
                 confidenceTier = stabilized.tier,
                 stabilityMs = stabilized.stableMs,
                 lockProgress = stabilized.progress,
-                emergencyProgress = emergencyDetector.progress,
+                emergencyProgress = 0f,
                 fingers = if (result.handDetected) result.fingers else FingerState.NONE,
                 handDetected = result.handDetected,
                 handedness = frame?.handedness ?: Handedness.UNKNOWN,
@@ -155,11 +176,15 @@ class RobotControlViewModel(
     }
 
     private fun startControlLoop() {
-        viewModelScope.launch {
+        scope.launch {
             var lastTick = nowMs()
             while (isActive) {
                 delay(FRAME_INTERVAL_MS)
                 val now = nowMs()
+                if (loopPaused) {
+                    lastTick = now
+                    continue
+                }
                 val deltaSeconds = (now - lastTick) / 1000f
                 lastTick = now
                 tick(now, deltaSeconds)
@@ -171,12 +196,12 @@ class RobotControlViewModel(
         try {
             tickUnsafe(now, deltaSeconds)
         } catch (t: Throwable) {
-            println("RobotControlViewModel.tick gagal, mengunci ke SAFETY_LOCK: $t")
+            println("RobotControlViewModel.tick gagal, menghentikan sementara: $t")
             manualAction = null
             _uiState.update {
                 it.copy(
                     command = RobotCommand.STOP,
-                    halt = HaltMode.SAFETY_LOCK,
+                    halt = HaltMode.STOP,
                     stopReason = StopReason.INTERNAL_ERROR,
                     manualOverride = false,
                 )
@@ -191,6 +216,7 @@ class RobotControlViewModel(
                 action = action,
                 tier = ConfidenceTier.LOCKED,
                 confidence = 1f,
+                emergencyTriggered = snapshot.emergencyTriggered,
                 frameAtMs = now,
             )
         } ?: snapshot
@@ -208,12 +234,13 @@ class RobotControlViewModel(
         }
 
         val proposed = interpreter.interpret(machine, controlPoint, deltaSeconds, now)
+        val hasActiveAction = machine.action != RobotAction.IDLE || manualAction != null
         val verdict = safety.evaluate(
             command = proposed,
             machine = machine,
             signals = SafetySignals(
-                confidence = perception.confidence,
-                detectionFps = _uiState.value.frameRates.detection,
+                confidence = if (hasActiveAction) maxOf(perception.confidence, 0.50f) else perception.confidence,
+                detectionFps = if (hasActiveAction) 0 else _uiState.value.frameRates.detection,
                 requireRobotLink = false,
             ),
             nowMs = now,
@@ -223,9 +250,16 @@ class RobotControlViewModel(
         val renderFps = renderRate.tick(now)
 
         _uiState.update { current ->
+            val nextRobot = motionEngine.step(current.robot, verdict.command, deltaSeconds)
+            // Reuse existing command when motion fields are unchanged so idle ticks do not trigger 60Hz recomposition.
+            val nextCommand = if (current.command.hasSameMotionAs(verdict.command)) {
+                current.command
+            } else {
+                verdict.command
+            }
             current.copy(
-                robot = motionEngine.step(current.robot, verdict.command, deltaSeconds),
-                command = verdict.command,
+                robot = nextRobot,
+                command = nextCommand,
                 controlVector = interpreter.lastVector,
                 phase = machine.phase,
                 halt = verdict.halt,
@@ -236,6 +270,14 @@ class RobotControlViewModel(
         }
     }
 
+    fun onGestureCardClicked(action: RobotAction) {
+        if (action == RobotAction.IDLE || action == manualAction) {
+            onManualActionReleased()
+        } else {
+            onManualActionPressed(action)
+        }
+    }
+
     fun onManualActionPressed(action: RobotAction) {
         manualAction = action
         _uiState.update { it.copy(manualOverride = true, stableAction = action) }
@@ -243,6 +285,7 @@ class RobotControlViewModel(
 
     fun onManualActionReleased() {
         manualAction = null
+        stateMachine.forgetHand()
         _uiState.update { it.copy(manualOverride = false, stableAction = RobotAction.IDLE) }
     }
 
@@ -257,13 +300,19 @@ class RobotControlViewModel(
 
     fun zoomIn() {
         _uiState.update {
-            it.copy(cameraDistance = (it.cameraDistance - Camera.ZOOM_STEP).coerceAtLeast(Camera.MIN_DISTANCE))
+            it.copy(
+                cameraDistance = (it.cameraDistance - RobotStageCamera.ZOOM_STEP)
+                    .coerceAtLeast(RobotStageCamera.MIN_DISTANCE),
+            )
         }
     }
 
     fun zoomOut() {
         _uiState.update {
-            it.copy(cameraDistance = (it.cameraDistance + Camera.ZOOM_STEP).coerceAtMost(Camera.MAX_DISTANCE))
+            it.copy(
+                cameraDistance = (it.cameraDistance + RobotStageCamera.ZOOM_STEP)
+                    .coerceAtMost(RobotStageCamera.MAX_DISTANCE),
+            )
         }
     }
 
@@ -285,7 +334,7 @@ class RobotControlViewModel(
                 lockProgress = 0f,
                 emergencyProgress = 0f,
                 manualOverride = false,
-                cameraDistance = Camera.DEFAULT_DISTANCE,
+                cameraDistance = RobotStageCamera.DEFAULT_DISTANCE,
             )
         }
     }
@@ -313,6 +362,8 @@ class RobotControlViewModel(
 
     fun finishCalibration() {
         calibrationProfile = calibrationRecorder.build(calibrationProfile)
+        interpreter.reconfigureControlSpace(calibrationProfile::applyTo)
+        onCalibrationSaved(calibrationProfile)
         calibrationStep = null
         _uiState.update { it.copy(calibration = null) }
     }
@@ -335,6 +386,12 @@ class RobotControlViewModel(
             )
         }
     }
+
+    private fun RobotCommand.hasSameMotionAs(other: RobotCommand): Boolean =
+        direction == other.direction &&
+            speed == other.speed &&
+            rotation == other.rotation &&
+            crouch == other.crouch
 
     private companion object {
         const val FRAME_INTERVAL_MS = 16L

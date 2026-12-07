@@ -13,7 +13,7 @@
     <string name="top_bar_title">Gesture Robot</string>
     <string name="top_bar_subtitle">AI Gesture Control</string>
     <string name="status_system_ready">System Ready</string>
-    <string name="status_connected">Connected</string>
+    <string name="status_connected">Hand Detected</string>
     <string name="status_waiting_hand">Waiting Hand</string>
     <string name="status_simulation_mode">Simulation Mode</string>
 
@@ -34,7 +34,7 @@
     <string name="telemetry_hand_position">Hand Position (X,Y)</string>
     <string name="telemetry_rotation_y">Rotation (Y)</string>
     <string name="telemetry_scale_y">Scale (Y)</string>
-    <string name="telemetry_position_z">Position Z</string>
+    <string name="telemetry_position">Position (X, Z)</string>
     <string name="telemetry_finger_count">Finger Count</string>
     <string name="telemetry_source">Source</string>
 
@@ -93,6 +93,10 @@
 
     <!-- Robot control screen -->
     <string name="halt_active_format">%1$s ACTIVE</string>
+    <string name="halt_running">RUNNING</string>
+    <string name="halt_stop">STOP</string>
+    <string name="halt_emergency_stop">EMERGENCY STOP</string>
+    <string name="halt_safety_lock">SAFETY LOCK</string>
     <string name="reset_robot_button">RESET ROBOT</string>
 
     <!-- Calibration steps -->
@@ -132,5 +136,4 @@
 
     <!-- Robot3dCanvas inspection placeholder -->
     <string name="robot_3d_placeholder_title">ROBOT 3D</string>
-    <string name="robot_3d_placeholder_subtitle">Filament PBR</string>
 </resources>

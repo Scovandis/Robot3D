@@ -2,7 +2,6 @@ package com.experimental.robot.presentation.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -13,35 +12,27 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeContentPadding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalInspectionMode
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.experimental.robot.di.RobotGraph
-import com.experimental.robot.domain.model.HaltMode
 import com.experimental.robot.presentation.viewmodel.RobotControlViewModel
 import com.experimental.robot.presentation.viewmodel.RobotRenderMode
 import com.experimental.robot.presentation.viewmodel.RobotUiState
-import org.jetbrains.compose.resources.stringResource
-import theexcerimantal.shared.generated.resources.Res
-import theexcerimantal.shared.generated.resources.halt_active_format
-import theexcerimantal.shared.generated.resources.reset_robot_button
 
 @Preview(device = "spec:width=1280dp,height=800dp,dpi=240")
 @Composable
@@ -56,15 +47,15 @@ fun RobotControlScreen(
         modifier = modifier
             .fillMaxSize()
             .background(RobotColors.background)
-            .safeContentPadding(),
+            .safeDrawingPadding(),
     ) {
         val isWideScreen = maxWidth >= 860.dp
+        val stageHeight = (maxHeight * 0.45f).coerceIn(200.dp, 360.dp)
 
         Column(modifier = Modifier.fillMaxSize()) {
             TopDashboardBar(
                 state = state,
                 onSettingsClick = onNavigateToSettings,
-                onMenuClick = {  },
             )
 
             if (isWideScreen) {
@@ -78,7 +69,8 @@ fun RobotControlScreen(
                     Column(
                         modifier = Modifier
                             .width(280.dp)
-                            .fillMaxHeight(),
+                            .fillMaxHeight()
+                            .verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         KameraPreviewCard(
@@ -88,39 +80,34 @@ fun RobotControlScreen(
                         )
                         TelemetryCard(
                             state = state,
-                            modifier = Modifier.weight(1f).fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth(),
                         )
                         TipsCard(modifier = Modifier.fillMaxWidth())
                     }
 
-                    Column(
+                    RobotStage(
+                        state = state,
+                        onZoomIn = viewModel::zoomIn,
+                        onZoomOut = viewModel::zoomOut,
                         modifier = Modifier
                             .weight(1f)
-                            .fillMaxHeight(),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        RobotStage(
-                            state = state,
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(Color(0xFF070D19))
-                                .border(1.dp, Color(0xFF162A48), RoundedCornerShape(16.dp)),
-                        )
-
-                    }
+                            .fillMaxHeight()
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(Color(0xFF070D19))
+                            .border(1.dp, Color(0xFF162A48), RoundedCornerShape(16.dp)),
+                    )
 
                     Column(
                         modifier = Modifier
                             .width(300.dp)
-                            .fillMaxHeight(),
+                            .fillMaxHeight()
+                            .verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         PetaGesturGrid(
                             activeAction = state.stableAction,
                             onGestureClick = { action ->
-                                viewModel.onManualActionPressed(action)
+                                viewModel.onGestureCardClicked(action)
                             },
                             modifier = Modifier.fillMaxWidth(),
                         )
@@ -146,19 +133,14 @@ fun RobotControlScreen(
                 ) {
                     RobotStage(
                         state = state,
+                        onZoomIn = viewModel::zoomIn,
+                        onZoomOut = viewModel::zoomOut,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(300.dp)
+                            .height(stageHeight)
                             .clip(RoundedCornerShape(16.dp))
                             .background(Color(0xFF070D19))
                             .border(1.dp, Color(0xFF162A48), RoundedCornerShape(16.dp)),
-                    )
-
-                    CenterActionDeck(
-                        state = state,
-                        onEmergencyStop = viewModel::onEmergencyStop,
-                        onReset = viewModel::resetRobot,
-                        modifier = Modifier.fillMaxWidth(),
                     )
 
                     KameraPreviewCard(
@@ -169,7 +151,7 @@ fun RobotControlScreen(
 
                     PetaGesturGrid(
                         activeAction = state.stableAction,
-                        onGestureClick = { action -> viewModel.onManualActionPressed(action) },
+                        onGestureClick = { action -> viewModel.onGestureCardClicked(action) },
                         modifier = Modifier.fillMaxWidth(),
                     )
 
@@ -194,59 +176,19 @@ fun RobotControlScreen(
             }
         }
 
-        if (state.latched) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .padding(top = 60.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Color(0xEE7F1D1D))
-                    .border(1.dp, Color(0xFFEF4444), RoundedCornerShape(12.dp))
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Column {
-                        Text(
-                            text = stringResource(Res.string.halt_active_format, state.halt.name),
-                            color = Color.White,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = FontFamily.Monospace,
-                        )
-                        Text(
-                            text = stringResource(state.stopReason.labelRes()),
-                            color = Color(0xFFFCA5A5),
-                            fontSize = 11.sp,
-                        )
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(Color(0xFFEF4444))
-                            .clickable { viewModel.resetRobot() }
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = stringResource(Res.string.reset_robot_button),
-                            color = Color.White,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                        )
-                    }
-                }
-            }
-        }
-
         state.calibration?.let { calibration ->
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.70f)),
+                    .background(Color.Black.copy(alpha = 0.70f))
+                    // Consume all unconsumed taps and drags so underlying cards/stage cannot be triggered.
+                    .pointerInput(Unit) {
+                        awaitPointerEventScope {
+                            while (true) {
+                                awaitPointerEvent().changes.forEach { it.consume() }
+                            }
+                        }
+                    },
                 contentAlignment = Alignment.Center,
             ) {
                 CalibrationOverlay(
@@ -260,20 +202,38 @@ fun RobotControlScreen(
 }
 
 @Composable
-private fun RobotStage(state: RobotUiState, modifier: Modifier = Modifier) {
+private fun RobotStage(
+    state: RobotUiState,
+    onZoomIn: () -> Unit,
+    onZoomOut: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val effectiveMode = if (LocalInspectionMode.current) RobotRenderMode.THREE_D else state.renderMode
 
-    when (effectiveMode) {
-        RobotRenderMode.THREE_D -> Robot3dCanvas(
-            state = state.robot,
-            accent = RobotColors.forAction(state.stableAction),
-            cameraDistance = state.cameraDistance,
-            modifier = modifier,
-        )
+    Box(modifier = modifier) {
+        when (effectiveMode) {
+            RobotRenderMode.THREE_D -> Robot3dCanvas(
+                state = state.robot,
+                accent = RobotColors.forAction(state.stableAction),
+                cameraDistance = state.cameraDistance,
+                onZoomIn = onZoomIn,
+                onZoomOut = onZoomOut,
+                modifier = Modifier.fillMaxSize(),
+            )
 
-        RobotRenderMode.TWO_D -> RobotCanvas(
-            state = state.robot,
-            modifier = modifier,
+            RobotRenderMode.TWO_D -> RobotCanvas(
+                state = state.robot,
+                cameraDistance = state.cameraDistance,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+
+        ZoomControls(
+            onZoomIn = onZoomIn,
+            onZoomOut = onZoomOut,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(top = 12.dp, end = 12.dp),
         )
     }
 }

@@ -54,7 +54,7 @@ fun ActionBadge(state: RobotUiState, modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(
-            text = if (state.halt.blocksMovement) state.halt.name else "AKSI: ${stringResource(state.stableAction.labelRes())}",
+            text = if (state.halt.blocksMovement) stringResource(state.halt.labelRes()) else "AKSI: ${stringResource(state.stableAction.labelRes())}",
             color = animatedAccent,
             fontSize = 20.sp,
             fontWeight = FontWeight.Bold,
@@ -183,7 +183,7 @@ fun TelemetryPanel(state: RobotUiState, modifier: Modifier = Modifier) {
             }
         }
         TelemetryRow("Tangan", if (state.handDetected) "TERDETEKSI (${state.handedness.name})" else "TIDAK ADA")
-        TelemetryRow("Jari terbuka", state.fingers.extendedCount.toString())
+        TelemetryRow("Jari terbuka", state.fingers.totalExtendedCount.toString())
         TelemetryRow("Gestur mentah", stringResource(state.rawAction.labelRes()))
         TelemetryRow("Keyakinan", "${(state.confidence * 100).toInt()}% ${stringResource(state.confidenceTier.labelRes())}")
         TelemetryRow("Stabilitas", "${state.stabilityMs} ms")
@@ -352,7 +352,7 @@ fun ZoomControls(
 private fun ZoomButton(label: String, onTap: () -> Unit) {
     Box(
         modifier = Modifier
-            .size(30.dp)
+            .size(36.dp)
             .clip(RoundedCornerShape(6.dp))
             .background(RobotColors.fingerOff.copy(alpha = 0.4f))
             .pointerInput(Unit) { detectTapGestures(onTap = { onTap() }) },

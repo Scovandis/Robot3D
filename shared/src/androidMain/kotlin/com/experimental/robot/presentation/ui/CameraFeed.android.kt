@@ -10,6 +10,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
+import androidx.camera.core.resolutionselector.AspectRatioStrategy
 import androidx.camera.core.resolutionselector.ResolutionSelector
 import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
@@ -39,7 +40,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.experimental.robot.data.HandLandmarkStream
 import com.experimental.robot.data.TrackerStatus
 import com.experimental.robot.data.camera.HandLandmarkerDetector
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
@@ -105,6 +108,7 @@ private fun CameraPipeline(stream: HandLandmarkStream, modifier: Modifier) {
     val lifecycleOwner = LocalLifecycleOwner.current
     val detector = remember { HandLandmarkerDetector(context.applicationContext, stream) }
     val analysisExecutor = remember { Executors.newSingleThreadExecutor() }
+    val boundProvider = remember { arrayOfNulls<ProcessCameraProvider>(1) }
     val previewView = remember {
         PreviewView(context).apply {
             scaleType = PreviewView.ScaleType.FILL_CENTER
@@ -113,9 +117,11 @@ private fun CameraPipeline(stream: HandLandmarkStream, modifier: Modifier) {
     }
 
     DisposableEffect(Unit) {
-        detector.setup()
         onDispose {
-            detector.close()
+            // Release camera hardware immediately when leaving RobotControl (e.g. to Settings).
+            boundProvider[0]?.unbindAll()
+            boundProvider[0] = null
+            runCatching { analysisExecutor.execute { detector.close() } }
             analysisExecutor.shutdown()
         }
     }
@@ -123,8 +129,11 @@ private fun CameraPipeline(stream: HandLandmarkStream, modifier: Modifier) {
     LaunchedEffect(previewView) {
         try {
             val provider = withContext(Dispatchers.IO) {
+                detector.setup()
                 ProcessCameraProvider.getInstance(context).get()
             }
+            ensureActive()
+            boundProvider[0] = provider
             val useFrontCamera = provider.hasCamera(CameraSelector.DEFAULT_FRONT_CAMERA)
             val selector = if (useFrontCamera) {
                 CameraSelector.DEFAULT_FRONT_CAMERA
@@ -132,14 +141,22 @@ private fun CameraPipeline(stream: HandLandmarkStream, modifier: Modifier) {
                 CameraSelector.DEFAULT_BACK_CAMERA
             }
 
-            val preview = Preview.Builder().build().apply {
-                setSurfaceProvider(previewView.surfaceProvider)
-            }
+            val preview = Preview.Builder()
+                .setResolutionSelector(
+                    ResolutionSelector.Builder()
+                        .setAspectRatioStrategy(AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY)
+                        .build()
+                )
+                .build()
+                .apply {
+                    setSurfaceProvider(previewView.surfaceProvider)
+                }
             val analysis = ImageAnalysis.Builder()
                 .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                 .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
                 .setResolutionSelector(
                     ResolutionSelector.Builder()
+                        .setAspectRatioStrategy(AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY)
                         .setResolutionStrategy(
                             ResolutionStrategy(
                                 Size(640, 480),
@@ -150,13 +167,19 @@ private fun CameraPipeline(stream: HandLandmarkStream, modifier: Modifier) {
                 )
                 .build()
                 .apply {
-                    setAnalyzer(analysisExecutor) { imageProxy ->
-                        detector.detect(imageProxy, mirrorHorizontally = useFrontCamera)
+                    setAnalyzer({ task -> runCatching { analysisExecutor.execute(task) } }) { imageProxy ->
+                        if (analysisExecutor.isShutdown) {
+                            imageProxy.close()
+                        } else {
+                            detector.detect(imageProxy, mirrorHorizontally = useFrontCamera)
+                        }
                     }
                 }
 
             provider.unbindAll()
             provider.bindToLifecycle(lifecycleOwner, selector, preview, analysis)
+        } catch (ce: CancellationException) {
+            throw ce
         } catch (t: Throwable) {
             Log.e("CameraFeed", "Gagal mengikat kamera", t)
             stream.publishStatus(TrackerStatus.Error(getString(Res.string.camera_bind_failed_format, t.message ?: "")))

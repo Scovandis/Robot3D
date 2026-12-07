@@ -8,15 +8,24 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -24,6 +33,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,6 +53,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.experimental.robot.data.HandLandmarkStream
@@ -81,8 +92,6 @@ import theexcerimantal.shared.generated.resources.mode_view_title
 import theexcerimantal.shared.generated.resources.nav_home
 import theexcerimantal.shared.generated.resources.nav_calibration
 import theexcerimantal.shared.generated.resources.nav_not_connected
-import theexcerimantal.shared.generated.resources.nav_record
-import theexcerimantal.shared.generated.resources.nav_replay
 import theexcerimantal.shared.generated.resources.nav_robot_label
 import theexcerimantal.shared.generated.resources.nav_settings
 import theexcerimantal.shared.generated.resources.real_robot_label
@@ -99,7 +108,7 @@ import theexcerimantal.shared.generated.resources.telemetry_detail
 import theexcerimantal.shared.generated.resources.telemetry_detection_fps
 import theexcerimantal.shared.generated.resources.telemetry_finger_count
 import theexcerimantal.shared.generated.resources.telemetry_hand_position
-import theexcerimantal.shared.generated.resources.telemetry_position_z
+import theexcerimantal.shared.generated.resources.telemetry_position
 import theexcerimantal.shared.generated.resources.telemetry_render_fps
 import theexcerimantal.shared.generated.resources.telemetry_rotation_y
 import theexcerimantal.shared.generated.resources.telemetry_scale_y
@@ -115,129 +124,211 @@ import theexcerimantal.shared.generated.resources.view_3d_label
 fun TopDashboardBar(
     state: RobotUiState,
     onSettingsClick: () -> Unit = {},
-    onMenuClick: () -> Unit = {},
+    onMenuClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
-    Row(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Color(0xFF1E1438))
-                    .border(1.dp, Color(0xFF8B5CF6), RoundedCornerShape(12.dp)),
-                contentAlignment = Alignment.Center,
-            ) {
-                RobotLogoIcon(modifier = Modifier.size(24.dp), color = Color(0xFFA78BFA))
-            }
-
-            Column {
-                Text(
-                    text = stringResource(Res.string.top_bar_title),
-                    color = RobotColors.textPrimary,
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.3.sp,
-                )
-                Text(
-                    text = stringResource(Res.string.top_bar_subtitle),
-                    color = RobotColors.accentCyan,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Medium,
-                )
-            }
-        }
-
-        Box(
-            modifier = Modifier
-                .clip(RoundedCornerShape(20.dp))
-                .background(Color(0xEE0D172A))
-                .border(1.dp, Color(0xFF1E3A5F), RoundedCornerShape(20.dp))
-                .padding(horizontal = 14.dp, vertical = 6.dp),
-        ) {
+        if (maxWidth >= 720.dp) {
             Row(
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                val ready = !state.halt.blocksMovement
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(7.dp)
-                            .clip(CircleShape)
-                            .background(if (ready) Color(0xFF10B981) else Color(0xFFEF4444)),
-                    )
-                    Text(
-                        text = if (ready) stringResource(Res.string.status_system_ready) else state.halt.name,
-                        color = if (ready) Color(0xFF10B981) else Color(0xFFEF4444),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
+                TopBarBrand(modifier = Modifier.weight(1f))
+                TopBarStatusPill(state = state)
+                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+                    TopBarActions(onSettingsClick = onSettingsClick, onMenuClick = onMenuClick)
                 }
-
-                Text(text = "|", color = Color(0xFF334155), fontSize = 12.sp)
-
-                Text(
-                    text = if (state.handDetected) stringResource(Res.string.status_connected) else stringResource(Res.string.status_waiting_hand),
-                    color = if (state.handDetected) RobotColors.textPrimary else RobotColors.textSecondary,
-                    fontSize = 12.sp,
-                )
-
-                Text(text = "|", color = Color(0xFF334155), fontSize = 12.sp)
-
+            }
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    ScreenMonitorIcon(modifier = Modifier.size(13.dp), color = RobotColors.textSecondary)
-                    Text(
-                        text = stringResource(Res.string.status_simulation_mode),
-                        color = RobotColors.textSecondary,
-                        fontSize = 12.sp,
-                    )
+                    TopBarBrand(modifier = Modifier.weight(1f))
+                    TopBarActions(onSettingsClick = onSettingsClick, onMenuClick = onMenuClick)
                 }
+                TopBarStatusPill(state = state, modifier = Modifier.fillMaxWidth())
             }
         }
+    }
+}
 
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+@Composable
+private fun TopBarBrand(modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(Color(0xFF1E1438))
+                .border(1.dp, Color(0xFF8B5CF6), RoundedCornerShape(12.dp)),
+            contentAlignment = Alignment.Center,
         ) {
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(Color(0xFF0F1E36))
-                    .border(1.dp, Color(0xFF1E3A5F), RoundedCornerShape(10.dp))
-                    .clickable { onSettingsClick() },
-                contentAlignment = Alignment.Center,
-            ) {
-                GearIcon(modifier = Modifier.size(18.dp), color = RobotColors.textSecondary)
-            }
+            RobotLogoIcon(modifier = Modifier.size(24.dp), color = Color(0xFFA78BFA))
+        }
 
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(Color(0xFF0F1E36))
-                    .border(1.dp, Color(0xFF1E3A5F), RoundedCornerShape(10.dp))
-                    .clickable { onMenuClick() },
-                contentAlignment = Alignment.Center,
+        Column {
+            Text(
+                text = stringResource(Res.string.top_bar_title),
+                color = RobotColors.textPrimary,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.3.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = stringResource(Res.string.top_bar_subtitle),
+                color = RobotColors.accentCyan,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun TopBarStatusPill(state: RobotUiState, modifier: Modifier = Modifier) {
+    val ready = !state.halt.blocksMovement
+    BoxWithConstraints(
+        modifier = modifier
+            .clip(RoundedCornerShape(20.dp))
+            .background(Color(0xEE0D172A))
+            .border(1.dp, Color(0xFF1E3A5F), RoundedCornerShape(20.dp))
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+    ) {
+        if (maxWidth >= 340.dp) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
             ) {
-                HamburgerIcon(modifier = Modifier.size(18.dp), color = RobotColors.textSecondary)
+                StatusReadyChip(state = state, ready = ready)
+                Text(text = "|", color = Color(0xFF334155), fontSize = 12.sp)
+                StatusHandLabel(
+                    handDetected = state.handDetected,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                Text(text = "|", color = Color(0xFF334155), fontSize = 12.sp)
+                StatusSimModeChip(modifier = Modifier.weight(1f, fill = false))
             }
+        } else {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                ) {
+                    StatusReadyChip(state = state, ready = ready)
+                    Text(text = "|", color = Color(0xFF334155), fontSize = 11.sp)
+                    StatusHandLabel(
+                        handDetected = state.handDetected,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                }
+                StatusSimModeChip()
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatusReadyChip(state: RobotUiState, ready: Boolean) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(7.dp)
+                .clip(CircleShape)
+                .background(if (ready) Color(0xFF10B981) else Color(0xFFEF4444)),
+        )
+        Text(
+            text = if (ready) stringResource(Res.string.status_system_ready) else stringResource(state.halt.labelRes()),
+            color = if (ready) Color(0xFF10B981) else Color(0xFFEF4444),
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun StatusHandLabel(handDetected: Boolean, modifier: Modifier = Modifier) {
+    Text(
+        text = if (handDetected) stringResource(Res.string.status_connected) else stringResource(Res.string.status_waiting_hand),
+        color = if (handDetected) RobotColors.textPrimary else RobotColors.textSecondary,
+        fontSize = 11.sp,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun StatusSimModeChip(modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        ScreenMonitorIcon(modifier = Modifier.size(13.dp), color = RobotColors.textSecondary)
+        Text(
+            text = stringResource(Res.string.status_simulation_mode),
+            color = RobotColors.textSecondary,
+            fontSize = 11.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun TopBarActions(onSettingsClick: () -> Unit, onMenuClick: (() -> Unit)?) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(48.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(Color(0xFF0F1E36))
+                .border(1.dp, Color(0xFF1E3A5F), RoundedCornerShape(12.dp))
+                .clickable { onSettingsClick() },
+            contentAlignment = Alignment.Center,
+        ) {
+            GearIcon(modifier = Modifier.size(22.dp), color = RobotColors.textSecondary)
+        }
+
+        if (onMenuClick != null) Box(
+            modifier = Modifier
+                .size(48.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(Color(0xFF0F1E36))
+                .border(1.dp, Color(0xFF1E3A5F), RoundedCornerShape(12.dp))
+                .clickable { onMenuClick() },
+            contentAlignment = Alignment.Center,
+        ) {
+            HamburgerIcon(modifier = Modifier.size(22.dp), color = RobotColors.textSecondary)
         }
     }
 }
@@ -282,11 +373,12 @@ fun KameraPreviewCard(
                 .background(Color(0xFF070D19))
                 .border(1.dp, Color(0xFF1E3A5F), RoundedCornerShape(10.dp)),
         ) {
+            val frameAspect by stream.frameAspect.collectAsState()
             CameraFeed(stream = stream, modifier = Modifier.fillMaxSize())
             HandSkeletonOverlay(
                 landmarks = state.landmarks,
                 accent = RobotColors.forAction(state.stableAction),
-                crouchThresholdY = 0.65f,
+                frameAspect = frameAspect,
                 modifier = Modifier.fillMaxSize(),
             )
 
@@ -300,7 +392,7 @@ fun KameraPreviewCard(
                 Text(
                     text = "FPS ${state.frameRates.camera.coerceAtLeast(state.frameRates.detection)}",
                     color = Color.White,
-                    fontSize = 9.sp,
+                    fontSize = 10.sp,
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.Bold,
                 )
@@ -312,7 +404,7 @@ fun KameraPreviewCard(
 @Composable
 fun TelemetryCard(
     state: RobotUiState,
-    onDetailClick: () -> Unit = {},
+    onDetailClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -341,7 +433,7 @@ fun TelemetryCard(
                 )
             }
 
-            Box(
+            if (onDetailClick != null) Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
                     .background(Color(0xFF0F1E36))
@@ -366,7 +458,8 @@ fun TelemetryCard(
         val wrist = state.landmarks.getOrNull(HandLandmarkIndex.WRIST)
         val posX = wrist?.let { (it.x * 100).toInt() / 100f } ?: 0.50f
         val posY = wrist?.let { (it.y * 100).toInt() / 100f } ?: 0.50f
-        val posZ = (state.robot.positionZ / 55f * 100).toInt() / 100f
+        val robotX = (state.robot.positionX / 55f * 100).toInt() / 100f
+        val robotZ = (state.robot.positionZ / 55f * 100).toInt() / 100f
         val rotY = state.robot.rotationY.toInt()
         val scaleY = (state.robot.scaleY * 100).toInt() / 100f
 
@@ -391,7 +484,7 @@ fun TelemetryCard(
             TelemetryItemRow(
                 iconColor = Color(0xFF8B5CF6),
                 label = stringResource(Res.string.telemetry_render_fps),
-                value = "${state.frameRates.render.coerceAtLeast(60)} fps",
+                value = "${state.frameRates.render} fps",
                 iconType = TelemetryIconType.RENDER,
             )
             TelemetryItemRow(
@@ -414,14 +507,14 @@ fun TelemetryCard(
             )
             TelemetryItemRow(
                 iconColor = Color(0xFF06B6D4),
-                label = stringResource(Res.string.telemetry_position_z),
-                value = "$posZ m",
+                label = stringResource(Res.string.telemetry_position),
+                value = "$robotX , $robotZ m",
                 iconType = TelemetryIconType.DISTANCE,
             )
             TelemetryItemRow(
                 iconColor = Color(0xFFEA580C),
                 label = stringResource(Res.string.telemetry_finger_count),
-                value = "${state.fingers.extendedCount}",
+                value = "${state.fingers.totalExtendedCount}",
                 iconType = TelemetryIconType.FINGERS,
             )
             TelemetryItemRow(
@@ -505,165 +598,222 @@ fun CenterActionDeck(
     state: RobotUiState,
     onEmergencyStop: () -> Unit,
     onReset: () -> Unit = {},
+    showEmergencyStop: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
-    Row(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
             .background(Color(0xEE0D172A))
             .border(1.dp, Color(0xFF1E3A5F), RoundedCornerShape(16.dp))
             .padding(10.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(
-            modifier = Modifier
-                .weight(1.1f)
-                .clip(RoundedCornerShape(12.dp))
-                .background(Color(0xFF0B1426))
-                .border(1.dp, Color(0xFF1A3258), RoundedCornerShape(12.dp))
-                .padding(10.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Text(
-                text = stringResource(Res.string.current_action_label),
-                color = RobotColors.textSecondary,
-                fontSize = 9.sp,
-                fontWeight = FontWeight.Bold,
-            )
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                val actionColor = if (state.halt.blocksMovement) RobotColors.danger else RobotColors.forAction(state.stableAction)
-
-                Box(
-                    modifier = Modifier
-                        .size(38.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(actionColor.copy(alpha = 0.18f))
-                        .border(1.dp, actionColor.copy(alpha = 0.60f), RoundedCornerShape(10.dp)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    ActionDirectionIcon(action = state.stableAction, color = actionColor, modifier = Modifier.size(20.dp))
-                }
-
-                Column {
-                    Text(
-                        text = if (state.halt.blocksMovement) state.halt.name else stringResource(state.stableAction.labelRes()),
-                        color = actionColor,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-            }
-
+        if (maxWidth >= 460.dp && showEmergencyStop) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                MiniProgressBar(
-                    progress = if (state.halt.blocksMovement) 0f else state.command.speed,
-                    barColor = if (state.halt.blocksMovement) RobotColors.danger else Color(0xFF00F5A0),
-                    modifier = Modifier.weight(1f).height(6.dp),
-                )
-                Text(
-                    text = "${((if (state.halt.blocksMovement) 0f else state.command.speed) * 100).toInt()}%",
-                    color = RobotColors.textPrimary,
-                    fontSize = 11.sp,
-                    fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.Bold,
+                CurrentActionPanel(state = state, modifier = Modifier.weight(1.1f))
+                CommandStatusPanel(state = state, modifier = Modifier.weight(1f))
+                EmergencyStopPanel(
+                    latched = state.latched,
+                    onEmergencyStop = onEmergencyStop,
+                    stacked = true,
+                    modifier = Modifier.weight(1.05f).heightIn(min = 84.dp),
                 )
             }
-        }
-
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .clip(RoundedCornerShape(12.dp))
-                .background(Color(0xFF0B1426))
-                .border(1.dp, Color(0xFF1A3258), RoundedCornerShape(12.dp))
-                .padding(10.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Text(
-                text = stringResource(Res.string.status_label),
-                color = RobotColors.textSecondary,
-                fontSize = 9.sp,
-                fontWeight = FontWeight.Bold,
-            )
-
-            val active = state.command.isMoving || state.command.isRotating
-            val statusLabel = when {
-                state.latched -> state.halt.name
-                state.halt == HaltMode.STOP -> stringResource(state.stopReason.labelRes())
-                active -> stringResource(Res.string.command_active)
-                else -> stringResource(Res.string.standby_idle)
-            }
-            val statusColor = when {
-                state.halt.blocksMovement -> RobotColors.danger
-                active -> Color(0xFF10B981)
-                else -> Color(0xFF38BDF8)
-            }
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(7.dp)
-                        .clip(CircleShape)
-                        .background(statusColor),
-                )
-                Text(
-                    text = statusLabel,
-                    color = statusColor,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                SpeedometerIcon(modifier = Modifier.size(24.dp), color = Color(0xFF00E5FF))
-                Column {
-                    Text(
-                        text = stringResource(Res.string.speed_label),
-                        color = RobotColors.textSecondary,
-                        fontSize = 9.sp,
-                    )
-                    Text(
-                        text = "${(state.command.speed * 100).toInt()}%",
-                        color = RobotColors.textPrimary,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = FontFamily.Monospace,
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    CurrentActionPanel(state = state, modifier = Modifier.weight(1f).fillMaxHeight())
+                    CommandStatusPanel(state = state, modifier = Modifier.weight(1f).fillMaxHeight())
+                }
+                if (showEmergencyStop) {
+                    EmergencyStopPanel(
+                        latched = state.latched,
+                        onEmergencyStop = onEmergencyStop,
+                        stacked = false,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                     )
                 }
             }
         }
+    }
+}
 
-        Box(
-            modifier = Modifier
-                .weight(1.05f)
-                .height(84.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(Color(0xFFDC2626), Color(0xFF991B1B)),
-                    ),
-                )
-                .border(1.5.dp, Color(0xFFEF4444), RoundedCornerShape(12.dp))
-                .clickable { onEmergencyStop() }
-                .padding(10.dp),
-            contentAlignment = Alignment.Center,
+@Composable
+private fun CurrentActionPanel(state: RobotUiState, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(Color(0xFF0B1426))
+            .border(1.dp, Color(0xFF1A3258), RoundedCornerShape(12.dp))
+            .padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(
+            text = stringResource(Res.string.current_action_label),
+            color = RobotColors.textSecondary,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+        )
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            val actionColor = if (state.halt.blocksMovement) RobotColors.danger else RobotColors.forAction(state.stableAction)
+
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(actionColor.copy(alpha = 0.18f))
+                    .border(1.dp, actionColor.copy(alpha = 0.60f), RoundedCornerShape(10.dp)),
+                contentAlignment = Alignment.Center,
+            ) {
+                ActionDirectionIcon(action = state.stableAction, color = actionColor, modifier = Modifier.size(20.dp))
+            }
+
+            Text(
+                text = if (state.halt.blocksMovement) stringResource(state.halt.labelRes()) else stringResource(state.stableAction.labelRes()),
+                color = actionColor,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            MiniProgressBar(
+                progress = if (state.halt.blocksMovement) 0f else state.command.speed,
+                barColor = if (state.halt.blocksMovement) RobotColors.danger else Color(0xFF00F5A0),
+                modifier = Modifier.weight(1f).height(6.dp),
+            )
+            Text(
+                text = "${((if (state.halt.blocksMovement) 0f else state.command.speed) * 100).toInt()}%",
+                color = RobotColors.textPrimary,
+                fontSize = 11.sp,
+                fontFamily = FontFamily.Monospace,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+@Composable
+private fun CommandStatusPanel(state: RobotUiState, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(Color(0xFF0B1426))
+            .border(1.dp, Color(0xFF1A3258), RoundedCornerShape(12.dp))
+            .padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(
+            text = stringResource(Res.string.status_label),
+            color = RobotColors.textSecondary,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+        )
+
+        val active = state.command.isMoving || state.command.isRotating
+        val statusLabel = when {
+            state.latched -> stringResource(state.halt.labelRes())
+            state.halt == HaltMode.STOP -> stringResource(state.stopReason.labelRes())
+            active -> stringResource(Res.string.command_active)
+            else -> stringResource(Res.string.standby_idle)
+        }
+        val statusColor = when {
+            state.halt.blocksMovement -> RobotColors.danger
+            active -> Color(0xFF10B981)
+            else -> Color(0xFF38BDF8)
+        }
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(7.dp)
+                    .clip(CircleShape)
+                    .background(statusColor),
+            )
+            Text(
+                text = statusLabel,
+                color = statusColor,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            SpeedometerIcon(modifier = Modifier.size(24.dp), color = Color(0xFF00E5FF))
+            Column {
+                Text(
+                    text = stringResource(Res.string.speed_label),
+                    color = RobotColors.textSecondary,
+                    fontSize = 10.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = "${(state.command.speed * 100).toInt()}%",
+                    color = RobotColors.textPrimary,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.Monospace,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun EmergencyStopPanel(
+    latched: Boolean,
+    onEmergencyStop: () -> Unit,
+    stacked: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(Color(0xFFDC2626), Color(0xFF991B1B)),
+                ),
+            )
+            .border(1.5.dp, Color(0xFFEF4444), RoundedCornerShape(12.dp))
+            .clickable { onEmergencyStop() }
+            .padding(10.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        val title = stringResource(Res.string.emergency_stop_title)
+        val hint = if (latched) stringResource(Res.string.emergency_stop_hint_locked) else stringResource(Res.string.emergency_stop_hint_active)
+        if (stacked) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
@@ -671,17 +821,40 @@ fun CenterActionDeck(
                 WarningTriangleIcon(modifier = Modifier.size(24.dp), color = Color.White)
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = stringResource(Res.string.emergency_stop_title),
+                    text = title,
                     color = Color.White,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Black,
                     letterSpacing = 0.5.sp,
+                    textAlign = TextAlign.Center,
                 )
                 Text(
-                    text = if (state.latched) stringResource(Res.string.emergency_stop_hint_locked) else stringResource(Res.string.emergency_stop_hint_active),
+                    text = hint,
                     color = Color.White.copy(alpha = 0.85f),
-                    fontSize = 9.sp,
+                    fontSize = 10.sp,
+                    textAlign = TextAlign.Center,
                 )
+            }
+        } else {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                WarningTriangleIcon(modifier = Modifier.size(24.dp), color = Color.White)
+                Column {
+                    Text(
+                        text = title,
+                        color = Color.White,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = 0.5.sp,
+                    )
+                    Text(
+                        text = hint,
+                        color = Color.White.copy(alpha = 0.85f),
+                        fontSize = 10.sp,
+                    )
+                }
             }
         }
     }
@@ -691,6 +864,7 @@ fun CenterActionDeck(
 fun PetaGesturGrid(
     activeAction: RobotAction,
     onGestureClick: (RobotAction) -> Unit = {},
+    onEditClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -719,12 +893,12 @@ fun PetaGesturGrid(
                 )
             }
 
-            Box(
+            if (onEditClick != null) Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
                     .background(Color(0xFF0F1E36))
                     .border(1.dp, Color(0xFF1E3A5F), RoundedCornerShape(8.dp))
-                    .clickable { }
+                    .clickable { onEditClick() }
                     .padding(horizontal = 8.dp, vertical = 3.dp),
             ) {
                 Row(
@@ -742,7 +916,7 @@ fun PetaGesturGrid(
         }
 
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             GestureCardItem(
@@ -752,7 +926,7 @@ fun PetaGesturGrid(
                 subtitle = stringResource(RobotAction.IDLE.subtitleRes()),
                 isActive = activeAction == RobotAction.IDLE,
                 onClick = { onGestureClick(RobotAction.IDLE) },
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).fillMaxHeight(),
             )
             GestureCardItem(
                 number = "2",
@@ -761,7 +935,7 @@ fun PetaGesturGrid(
                 subtitle = stringResource(RobotAction.MOVE_FORWARD.subtitleRes()),
                 isActive = activeAction == RobotAction.MOVE_FORWARD,
                 onClick = { onGestureClick(RobotAction.MOVE_FORWARD) },
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).fillMaxHeight(),
             )
             GestureCardItem(
                 number = "3",
@@ -770,12 +944,12 @@ fun PetaGesturGrid(
                 subtitle = stringResource(RobotAction.MOVE_BACKWARD.subtitleRes()),
                 isActive = activeAction == RobotAction.MOVE_BACKWARD,
                 onClick = { onGestureClick(RobotAction.MOVE_BACKWARD) },
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).fillMaxHeight(),
             )
         }
 
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             GestureCardItem(
@@ -785,7 +959,7 @@ fun PetaGesturGrid(
                 subtitle = stringResource(RobotAction.ROTATE_LEFT.subtitleRes()),
                 isActive = activeAction == RobotAction.ROTATE_LEFT,
                 onClick = { onGestureClick(RobotAction.ROTATE_LEFT) },
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).fillMaxHeight(),
             )
             GestureCardItem(
                 number = "5",
@@ -794,7 +968,7 @@ fun PetaGesturGrid(
                 subtitle = stringResource(RobotAction.ROTATE_RIGHT.subtitleRes()),
                 isActive = activeAction == RobotAction.ROTATE_RIGHT,
                 onClick = { onGestureClick(RobotAction.ROTATE_RIGHT) },
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).fillMaxHeight(),
             )
             GestureCardItem(
                 number = "6",
@@ -803,7 +977,7 @@ fun PetaGesturGrid(
                 subtitle = stringResource(RobotAction.CROUCH.subtitleRes()),
                 isActive = activeAction == RobotAction.CROUCH,
                 onClick = { onGestureClick(RobotAction.CROUCH) },
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).fillMaxHeight(),
             )
         }
     }
@@ -833,7 +1007,7 @@ private fun GestureCardItem(
 
     Column(
         modifier = modifier
-            .height(118.dp)
+            .heightIn(min = 118.dp)
             .clip(RoundedCornerShape(10.dp))
             .background(bgColor)
             .border(if (isActive) 1.5.dp else 1.dp, borderColor, RoundedCornerShape(10.dp))
@@ -845,7 +1019,7 @@ private fun GestureCardItem(
         Row(modifier = Modifier.fillMaxWidth()) {
             Box(
                 modifier = Modifier
-                    .size(15.dp)
+                    .sizeIn(minWidth = 15.dp, minHeight = 15.dp)
                     .clip(RoundedCornerShape(4.dp))
                     .background(if (isActive) Color(0xFF10B981) else Color(0xFF1E293B)),
                 contentAlignment = Alignment.Center,
@@ -853,7 +1027,7 @@ private fun GestureCardItem(
                 Text(
                     text = number,
                     color = Color.White,
-                    fontSize = 9.sp,
+                    fontSize = 10.sp,
                     fontWeight = FontWeight.Bold,
                 )
             }
@@ -878,16 +1052,19 @@ private fun GestureCardItem(
             Text(
                 text = label,
                 color = if (isActive) Color(0xFF00F5A0) else RobotColors.textPrimary,
-                fontSize = 10.sp,
+                fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = subtitle,
                 color = RobotColors.textSecondary,
-                fontSize = 7.5.sp,
+                fontSize = 10.sp,
                 textAlign = TextAlign.Center,
-                maxLines = 1,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -970,11 +1147,11 @@ fun GestureAndHandInfoCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Text(text = stringResource(Res.string.label_confidence), color = RobotColors.textSecondary, fontSize = 9.sp)
+                    Text(text = stringResource(Res.string.label_confidence), color = RobotColors.textSecondary, fontSize = 10.sp)
                     Text(
                         text = "${(state.confidence * 100).toInt()}%",
                         color = Color.White,
-                        fontSize = 9.sp,
+                        fontSize = 10.sp,
                         fontFamily = FontFamily.Monospace,
                     )
                 }
@@ -990,11 +1167,11 @@ fun GestureAndHandInfoCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Text(text = stringResource(Res.string.label_stability), color = RobotColors.textSecondary, fontSize = 9.sp)
+                    Text(text = stringResource(Res.string.label_stability), color = RobotColors.textSecondary, fontSize = 10.sp)
                     Text(
                         text = "$stabilitySec s",
                         color = Color.White,
-                        fontSize = 9.sp,
+                        fontSize = 10.sp,
                         fontFamily = FontFamily.Monospace,
                     )
                 }
@@ -1025,7 +1202,7 @@ fun GestureAndHandInfoCard(
                         Text(
                             text = if (detected) stringResource(Res.string.hand_detected) else stringResource(Res.string.hand_not_detected),
                             color = if (detected) Color(0xFF10B981) else Color(0xFF94A3B8),
-                            fontSize = 9.sp,
+                            fontSize = 10.sp,
                             fontWeight = FontWeight.SemiBold,
                         )
                     }
@@ -1036,9 +1213,9 @@ fun GestureAndHandInfoCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Text(text = stringResource(Res.string.label_fingers_open), color = RobotColors.textSecondary, fontSize = 9.sp)
+                    Text(text = stringResource(Res.string.label_fingers_open), color = RobotColors.textSecondary, fontSize = 10.sp)
                     Text(
-                        text = if (detected) "${state.fingers.extendedCount}/5" else "0/5",
+                        text = if (detected) "${state.fingers.totalExtendedCount}/5" else "0/5",
                         color = RobotColors.textPrimary,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
@@ -1070,8 +1247,8 @@ fun GestureAndHandInfoCard(
 fun ModeAndViewCard(
     state: RobotUiState,
     onToggleRenderMode: () -> Unit,
-    onSelectSimulation: () -> Unit = {},
-    onSelectRealRobot: () -> Unit = {},
+    onSelectSimulation: (() -> Unit)? = null,
+    onSelectRealRobot: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -1096,7 +1273,7 @@ fun ModeAndViewCard(
         }
 
         var isSimMode by remember { mutableStateOf(true) }
-        Row(
+        if (onSelectSimulation != null && onSelectRealRobot != null) Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -1158,12 +1335,12 @@ private fun ModeTogglePill(
 
     Box(
         modifier = modifier
-            .height(38.dp)
+            .heightIn(min = 48.dp)
             .clip(RoundedCornerShape(10.dp))
             .background(bg)
             .border(1.dp, border, RoundedCornerShape(10.dp))
             .clickable { onClick() }
-            .padding(horizontal = 8.dp),
+            .padding(horizontal = 8.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center,
     ) {
         Row(
@@ -1176,6 +1353,8 @@ private fun ModeTogglePill(
                 color = if (isSelected) Color.White else RobotColors.textSecondary,
                 fontSize = 11.sp,
                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -1227,88 +1406,120 @@ fun BottomNavigationDock(
     onTabSelect: (String) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    Row(
+    val tabs = listOf(
+        DockItem("Home", stringResource(Res.string.nav_home)) { color -> HomeNavIcon(modifier = Modifier.size(15.dp), color = color) },
+        DockItem("Calibration", stringResource(Res.string.nav_calibration)) { color -> CrosshairNavIcon(modifier = Modifier.size(15.dp), color = color) },
+        DockItem("Settings", stringResource(Res.string.nav_settings)) { color -> GearIcon(modifier = Modifier.size(15.dp), color = color) },
+    )
+
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
             .background(Color(0xFF070D19))
             .border(1.dp, Color(0xFF1E3A5F), RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)),
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            DockTab(
-                label = stringResource(Res.string.nav_home),
-                isActive = currentTab == "Home",
-                onClick = { onTabSelect("Home") },
-                icon = { color -> HomeNavIcon(modifier = Modifier.size(15.dp), color = color) },
-            )
-
-            DockTab(
-                label = stringResource(Res.string.nav_calibration),
-                isActive = currentTab == "Calibration",
-                onClick = { onTabSelect("Calibration") },
-                icon = { color -> CrosshairNavIcon(modifier = Modifier.size(15.dp), color = color) },
-            )
-
+        if (maxWidth >= 720.dp) {
             Row(
                 modifier = Modifier
-                    .clickable { onTabSelect("Record") }
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(8.dp)
-                        .clip(CircleShape)
-                        .background(Color(0xFFEF4444)),
-                )
-                Text(text = stringResource(Res.string.nav_record), color = RobotColors.textSecondary, fontSize = 12.sp)
-            }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    tabs.forEach { tab ->
+                        DockTab(
+                            label = tab.label,
+                            isActive = currentTab == tab.key,
+                            onClick = { onTabSelect(tab.key) },
+                            icon = tab.icon,
+                        )
+                    }
+                }
 
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(32.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color(0xFF0F1E36))
+                            .border(1.dp, Color(0xFF1E3A5F), RoundedCornerShape(8.dp)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        RobotLogoIcon(modifier = Modifier.size(18.dp), color = RobotColors.textSecondary)
+                    }
+                    Column {
+                        Text(text = stringResource(Res.string.nav_robot_label), color = RobotColors.textSecondary, fontSize = 10.sp)
+                        Text(text = stringResource(Res.string.nav_not_connected), color = Color(0xFF94A3B8), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+        } else {
             Row(
                 modifier = Modifier
-                    .clickable { onTabSelect("Replay") }
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                    .fillMaxWidth()
+                    .padding(horizontal = 6.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                PlayNavIcon(modifier = Modifier.size(15.dp), color = RobotColors.textSecondary)
-                Text(text = stringResource(Res.string.nav_replay), color = RobotColors.textSecondary, fontSize = 12.sp)
-            }
-
-            DockTab(
-                label = stringResource(Res.string.nav_settings),
-                isActive = currentTab == "Settings",
-                onClick = { onTabSelect("Settings") },
-                icon = { color -> GearIcon(modifier = Modifier.size(15.dp), color = color) },
-            )
-        }
-
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(32.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(Color(0xFF0F1E36))
-                    .border(1.dp, Color(0xFF1E3A5F), RoundedCornerShape(8.dp)),
-                contentAlignment = Alignment.Center,
-            ) {
-                RobotLogoIcon(modifier = Modifier.size(18.dp), color = RobotColors.textSecondary)
-            }
-            Column {
-                Text(text = stringResource(Res.string.nav_robot_label), color = RobotColors.textSecondary, fontSize = 10.sp)
-                Text(text = stringResource(Res.string.nav_not_connected), color = Color(0xFF94A3B8), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                tabs.forEach { tab ->
+                    CompactDockTab(
+                        label = tab.label,
+                        isActive = currentTab == tab.key,
+                        onClick = { onTabSelect(tab.key) },
+                        icon = tab.icon,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
         }
+    }
+}
+
+private class DockItem(
+    val key: String,
+    val label: String,
+    val icon: @Composable (Color) -> Unit,
+)
+
+@Composable
+private fun CompactDockTab(
+    label: String,
+    isActive: Boolean,
+    onClick: () -> Unit,
+    icon: @Composable (Color) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val color = if (isActive) Color.White else RobotColors.textSecondary
+    Column(
+        modifier = modifier
+            .heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(if (isActive) Color(0xFF1D4ED8) else Color.Transparent)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 2.dp, vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+    ) {
+        Box(modifier = Modifier.size(15.dp), contentAlignment = Alignment.Center) {
+            icon(color)
+        }
+        Text(
+            text = label,
+            color = color,
+            fontSize = 11.sp,
+            fontWeight = if (isActive) FontWeight.Bold else FontWeight.Normal,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 

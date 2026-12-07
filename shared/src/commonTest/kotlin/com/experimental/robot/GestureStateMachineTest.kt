@@ -88,25 +88,26 @@ class GestureStateMachineTest {
     }
 
     @Test
-    fun tangan_hilang_lebih_dari_2_detik_mengunci_safety() {
+    fun tangan_hilang_lama_tetap_stop_tanpa_mengunci_safety_lock() {
         val machine = machine()
         machine.update(locked(RobotAction.MOVE_FORWARD, 0L), nowMs = 0L)
 
         val state = machine.update(PerceptionSnapshot(handDetected = false), nowMs = 2_100L)
 
-        assertEquals(HaltMode.SAFETY_LOCK, state.halt)
-        assertTrue(state.halt.isLatched)
+        assertEquals(HaltMode.STOP, state.halt)
+        assertTrue(!state.halt.isLatched)
     }
 
     @Test
-    fun safety_lock_tidak_lepas_walau_tangan_kembali() {
+    fun robot_langsung_jalan_lagi_saat_tangan_kembali_tanpa_reset_manual() {
         val machine = machine()
         machine.update(locked(RobotAction.MOVE_FORWARD, 0L), nowMs = 0L)
         machine.update(PerceptionSnapshot(handDetected = false), nowMs = 2_100L)
 
         val returned = machine.update(locked(RobotAction.MOVE_FORWARD, 2_200L), nowMs = 2_200L)
 
-        assertEquals(HaltMode.SAFETY_LOCK, returned.halt, "kunci hanya lepas lewat reset manual")
+        assertEquals(HaltMode.RUNNING, returned.halt)
+        assertEquals(RobotAction.MOVE_FORWARD, returned.action)
     }
 
     @Test
@@ -165,5 +166,28 @@ class GestureStateMachineTest {
 
         assertEquals(GesturePhase.GESTURE_CANDIDATE, state.phase)
         assertEquals(HaltMode.RUNNING, state.halt)
+    }
+
+    @Test
+    fun lupakan_tangan_mencegah_safety_lock_palsu_setelah_mode_manual_dilepas() {
+        val machine = machine()
+        machine.update(locked(RobotAction.MOVE_FORWARD, 0L), nowMs = 0L)
+
+        machine.forgetHand()
+        val state = machine.update(PerceptionSnapshot(frameAtMs = 5_000L), nowMs = 5_000L)
+
+        assertEquals(HaltMode.STOP, state.halt)
+        assertEquals(StopReason.NO_HAND, state.reason)
+    }
+
+    @Test
+    fun lupakan_tangan_tidak_membuka_latch_darurat() {
+        val machine = machine()
+        machine.update(locked(RobotAction.MOVE_FORWARD, 0L).copy(emergencyTriggered = true), nowMs = 0L)
+
+        machine.forgetHand()
+        val state = machine.update(locked(RobotAction.MOVE_FORWARD, 16L), nowMs = 16L)
+
+        assertEquals(HaltMode.EMERGENCY_STOP, state.halt)
     }
 }

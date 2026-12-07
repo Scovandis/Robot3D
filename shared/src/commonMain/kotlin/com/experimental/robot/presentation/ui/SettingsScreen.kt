@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeContentPadding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -37,7 +37,7 @@ fun SettingsScreen(
         modifier = modifier
             .fillMaxSize()
             .background(RobotColors.background)
-            .safeContentPadding(),
+            .safeDrawingPadding(),
     ) {
         Row(
             modifier = Modifier
@@ -48,13 +48,13 @@ fun SettingsScreen(
         ) {
             Box(
                 modifier = Modifier
-                    .size(32.dp)
-                    .clip(RoundedCornerShape(8.dp))
+                    .size(48.dp)
+                    .clip(RoundedCornerShape(10.dp))
                     .background(RobotColors.surfaceCard)
                     .clickable { onBack() },
                 contentAlignment = Alignment.Center,
             ) {
-                Text(text = "←", color = RobotColors.textPrimary, fontSize = 16.sp)
+                Text(text = "←", color = RobotColors.textPrimary, fontSize = 18.sp)
             }
             Text(
                 text = stringResource(Res.string.settings_title),

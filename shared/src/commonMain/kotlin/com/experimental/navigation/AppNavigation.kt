@@ -1,8 +1,14 @@
 package com.experimental.navigation
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.entryProvider
@@ -23,9 +29,16 @@ fun AppNavigation(modifier: Modifier = Modifier) {
         else -> "Home"
     }
 
+    LaunchedEffect(currentTab) {
+        viewModel.setLoopPaused(currentTab == "Settings")
+    }
+
     Column(modifier = modifier.fillMaxSize()) {
         NavDisplay(
-            modifier = Modifier.weight(1f).fillMaxSize(),
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxSize()
+                .consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)),
             backStack = backStack,
             onBack = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) },
             entryProvider = entryProvider {
@@ -34,6 +47,7 @@ fun AppNavigation(modifier: Modifier = Modifier) {
                         modifier = Modifier.fillMaxSize(),
                         viewModel = viewModel,
                         onNavigateToSettings = {
+                            viewModel.cancelCalibration()
                             if (backStack.lastOrNull() != Settings) backStack.add(Settings)
                         },
                     )
@@ -58,6 +72,7 @@ fun AppNavigation(modifier: Modifier = Modifier) {
                         }
                     }
                     "Settings" -> {
+                        viewModel.cancelCalibration()
                         if (backStack.lastOrNull() != Settings) backStack.add(Settings)
                     }
                     "Calibration" -> {
