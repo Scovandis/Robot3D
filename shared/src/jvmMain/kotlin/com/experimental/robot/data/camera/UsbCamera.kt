@@ -56,7 +56,36 @@ class UsbCamera private constructor(private val capture: VideoCapture) : AutoClo
         rgba.release()
     }
 
+    /** A camera found by [probe]: its OS number, frame size and one frame to recognise it by. */
+    class Found(val index: Int, val width: Int, val height: Int, val snapshot: ImageBitmap?)
+
     companion object {
+        /** Frames to skip before the snapshot: webcams start dark while auto-exposure settles. */
+        private const val WARM_UP_FRAMES = 10
+
+        /**
+         * Opens cameras 0, 1, 2... until one is missing (the OS numbers them without gaps) and returns what it
+         * found. Slow (about a second per camera) and must run on [CameraThread] while no camera is open there.
+         */
+        fun probe(maxCameras: Int = 6): List<Found> = buildList {
+            for (index in 0 until maxCameras) {
+                val camera = open(index) ?: break
+                camera.use {
+                    repeat(WARM_UP_FRAMES) { _ -> it.grab() }
+                    // Only a frame that was just read successfully is safe to convert.
+                    val frame = it.grab()
+                    add(
+                        Found(
+                            index = index,
+                            width = frame?.cols() ?: 0,
+                            height = frame?.rows() ?: 0,
+                            snapshot = if (frame != null) it.lastFrameImage() else null,
+                        )
+                    )
+                }
+            }
+        }
+
         /** Opens camera number [index] (0 = first camera the OS lists), or null if there is none. */
         fun open(index: Int, width: Int = 640, height: Int = 480): UsbCamera? {
             // DirectShow opens USB cameras quickly on Windows; Media Foundation can take seconds.

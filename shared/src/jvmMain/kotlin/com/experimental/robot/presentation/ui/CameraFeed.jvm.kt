@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -22,10 +23,10 @@ import androidx.compose.ui.unit.sp
 import com.experimental.robot.data.FrameRateMeter
 import com.experimental.robot.data.HandLandmarkStream
 import com.experimental.robot.data.TrackerStatus
+import com.experimental.robot.data.camera.CameraPreference
+import com.experimental.robot.data.camera.CameraThread
 import com.experimental.robot.data.camera.UsbCamera
 import com.experimental.robot.data.hand.OpenCvHandTracker
-import java.util.concurrent.Executors
-import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.getString
@@ -35,11 +36,6 @@ import theexcerimantal.shared.generated.resources.camera_unavailable
 import theexcerimantal.shared.generated.resources.desktop_camera_not_found
 
 private const val NO_FRAME_RETRY_MS = 200L
-
-/** The only thread that ever touches a [UsbCamera]. */
-private val CameraThread = Executors.newSingleThreadExecutor { task ->
-    Thread(task, "usb-camera").apply { isDaemon = true }
-}.asCoroutineDispatcher()
 
 /** Loaded once, then reused by every camera panel; touched only on [CameraThread]. */
 private var handTracker: Result<OpenCvHandTracker>? = null
@@ -69,17 +65,19 @@ actual fun CameraFeed(
 ) {
     var frame by remember { mutableStateOf<ImageBitmap?>(null) }
     var cameraMissing by remember { mutableStateOf(false) }
+    val selectedCamera by CameraPreference.shared.selectedIndex.collectAsState()
 
-    LaunchedEffect(stream) {
+    LaunchedEffect(stream, selectedCamera) {
         // Open, read and close all on the one camera thread: DirectShow objects must stay on the thread that
         // made them, and a panel recreated by a window resize then waits until the old capture is released.
         withContext(CameraThread) {
-            val camera = UsbCamera.open(index = 0)
+            val camera = CameraPreference.camerasToTry(selectedCamera).firstNotNullOfOrNull { UsbCamera.open(it) }
             if (camera == null) {
                 cameraMissing = true
                 stream.publishStatus(TrackerStatus.Unsupported(getString(Res.string.desktop_camera_not_found)))
                 return@withContext
             }
+            cameraMissing = false
             try {
                 var tracker = loadHandTracker(stream)
                 val rate = FrameRateMeter()
