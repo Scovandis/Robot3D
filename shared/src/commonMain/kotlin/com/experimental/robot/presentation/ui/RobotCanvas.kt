@@ -29,13 +29,16 @@ fun RobotCanvas(
     Canvas(modifier = modifier) { drawRobotScene(state, cameraDistance) }
 }
 
+// The flat 2D stage keeps its old framing: the motion engine's ±270 roam range maps onto the former ±90.
+private const val ROAM_TO_2D = 1f / 3f
+
 private fun DrawScope.drawRobotScene(state: RobotState, cameraDistance: Float) {
     val accent = RobotColors.forAction(state.currentAction)
-    val depth = (1f + state.positionZ / 180f).coerceIn(0.55f, 1.6f)
+    val depth = (1f + state.positionZ * ROAM_TO_2D / 180f).coerceIn(0.55f, 1.6f)
     val zoomScale = (RobotStageCamera.DEFAULT_DISTANCE / cameraDistance).coerceIn(0.35f, 2.2f)
     val unit = (size.minDimension / 100f) * depth * zoomScale
     val groundY = size.height * 0.80f
-    val centerX = size.width / 2f + state.positionX * 0.35f * unit
+    val centerX = size.width / 2f + state.positionX * ROAM_TO_2D * 0.35f * unit
 
     val yaw = state.rotationY * PI.toFloat() / 180f
     // Same heading as the 3D view and the motion engine: world (-sin r, cos r), +Z towards the viewer.
