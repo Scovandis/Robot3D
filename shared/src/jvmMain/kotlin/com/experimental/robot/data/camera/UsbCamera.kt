@@ -26,10 +26,18 @@ class UsbCamera private constructor(private val capture: VideoCapture) : AutoClo
     private val rgba = Mat()
     private var pixels = ByteArray(0)
 
-    /** Blocks until the next frame; null when the camera returned nothing (unplugged, busy). */
-    fun read(): ImageBitmap? {
+    /**
+     * Blocks until the next frame and returns it mirrored, as BGR pixels owned by this camera: valid until
+     * the next call. Null when the camera returned nothing (unplugged, busy).
+     */
+    fun grab(): Mat? {
         if (!capture.read(bgr) || bgr.empty()) return null
         flip(bgr, bgr, 1)
+        return bgr
+    }
+
+    /** The last frame from [grab], as an image Compose can draw. */
+    fun lastFrameImage(): ImageBitmap {
         cvtColor(bgr, rgba, COLOR_BGR2RGBA)
 
         val width = rgba.cols()

@@ -23,6 +23,7 @@ import com.experimental.robot.data.FrameRateMeter
 import com.experimental.robot.data.HandLandmarkStream
 import com.experimental.robot.data.TrackerStatus
 import com.experimental.robot.data.camera.UsbCamera
+import com.experimental.robot.data.hand.OpenCvHandTracker
 import java.util.concurrent.Executors
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.ensureActive
@@ -32,7 +33,6 @@ import org.jetbrains.compose.resources.stringResource
 import theexcerimantal.shared.generated.resources.Res
 import theexcerimantal.shared.generated.resources.camera_unavailable
 import theexcerimantal.shared.generated.resources.desktop_camera_not_found
-import theexcerimantal.shared.generated.resources.desktop_gesture_pending
 
 private const val NO_FRAME_RETRY_MS = 200L
 
@@ -40,6 +40,27 @@ private const val NO_FRAME_RETRY_MS = 200L
 private val CameraThread = Executors.newSingleThreadExecutor { task ->
     Thread(task, "usb-camera").apply { isDaemon = true }
 }.asCoroutineDispatcher()
+
+/** Loaded once, then reused by every camera panel; touched only on [CameraThread]. */
+private var handTracker: Result<OpenCvHandTracker>? = null
+
+/** The hand tracker, or null (with an error status published) if its models cannot be loaded. Call on [CameraThread]. */
+private fun loadHandTracker(stream: HandLandmarkStream): OpenCvHandTracker? {
+    stream.publishStatus(TrackerStatus.Initializing)
+    val loaded = handTracker ?: runCatching { OpenCvHandTracker.load() }.also { handTracker = it }
+    return loaded.fold(
+        onSuccess = { tracker ->
+            tracker.reset()
+            stream.publishStatus(TrackerStatus.Running)
+            tracker
+        },
+        onFailure = { error ->
+            System.err.println("Hand tracker failed to load: $error")
+            stream.publishStatus(TrackerStatus.Error(error.message ?: error.toString()))
+            null
+        },
+    )
+}
 
 @Composable
 actual fun CameraFeed(
@@ -60,26 +81,39 @@ actual fun CameraFeed(
                 return@withContext
             }
             try {
-                // The camera works, but desktop hand detection is not built yet: say so instead of "waiting for hand".
-                stream.publishStatus(TrackerStatus.Unsupported(getString(Res.string.desktop_gesture_pending)))
+                var tracker = loadHandTracker(stream)
                 val rate = FrameRateMeter()
                 val start = System.nanoTime()
                 while (true) {
                     ensureActive()
-                    val image = camera.read()
-                    if (image == null) {
-                        // Unplugged or busy: read() fails instantly, so back off instead of spinning a core.
+                    val bgr = camera.grab()
+                    if (bgr == null) {
+                        // Unplugged or busy: grab() fails instantly, so back off instead of spinning a core.
                         // Sleep rather than delay(): suspending would let another panel open the camera meanwhile.
                         Thread.sleep(NO_FRAME_RETRY_MS)
                         continue
                     }
+                    val nowMs = (System.nanoTime() - start) / 1_000_000
+                    if (tracker != null) {
+                        try {
+                            stream.publish(tracker.track(bgr, nowMs))
+                        } catch (e: RuntimeException) {
+                            // A native OpenCV failure: keep the camera preview, drop gesture control.
+                            System.err.println("Hand tracking stopped: $e")
+                            stream.publish(null)
+                            stream.publishStatus(TrackerStatus.Error(e.message ?: e.toString()))
+                            tracker = null
+                        }
+                    }
+                    val image = camera.lastFrameImage()
                     frame = image
                     stream.publishFrameAspect(image.width.toFloat() / image.height)
-                    stream.publishCameraFps(rate.tick((System.nanoTime() - start) / 1_000_000))
+                    stream.publishCameraFps(rate.tick(nowMs))
                 }
             } finally {
                 camera.close()
-                stream.publishCameraFps(0)
+                stream.reset()
+                stream.publishStatus(TrackerStatus.Idle)
             }
         }
     }
