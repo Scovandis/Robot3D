@@ -47,6 +47,7 @@ class RobotControlViewModel(
     private val motionEngine: RobotMotionEngine = RobotMotionEngine(),
     private val emergencyDetector: EmergencyGestureDetector = EmergencyGestureDetector(),
     private val calibrationRecorder: CalibrationRecorder = CalibrationRecorder(),
+    initialCalibration: CalibrationProfile = CalibrationProfile.DEFAULT,
     private val onCalibrationSaved: (CalibrationProfile) -> Unit = {},
     private val scopeOverride: CoroutineScope? = null,
 ) : ViewModel() {
@@ -56,7 +57,8 @@ class RobotControlViewModel(
     private val _uiState = MutableStateFlow(RobotUiState())
     val uiState: StateFlow<RobotUiState> = _uiState.asStateFlow()
 
-    var calibrationProfile: CalibrationProfile = CalibrationProfile.DEFAULT
+    // The interpreter's control space is already built from this profile by the caller (see RobotGraph).
+    var calibrationProfile: CalibrationProfile = initialCalibration
         private set
 
     private val startMark = TimeSource.Monotonic.markNow()

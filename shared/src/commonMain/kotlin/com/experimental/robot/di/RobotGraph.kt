@@ -1,6 +1,8 @@
 package com.experimental.robot.di
 
+import com.experimental.robot.data.CalibrationStore
 import com.experimental.robot.data.HandLandmarkStream
+import com.experimental.robot.data.InMemoryKeyValueStore
 import com.experimental.robot.data.HandTrackingRepository
 import com.experimental.robot.domain.calibration.CalibrationProfile
 import com.experimental.robot.domain.calibration.CalibrationRecorder
@@ -28,7 +30,10 @@ object RobotGraph {
 
     var calibration: CalibrationProfile = CalibrationProfile.DEFAULT
 
-    fun createRobotControlViewModel(): RobotControlViewModel {
+    fun createRobotControlViewModel(
+        calibrationStore: CalibrationStore = CalibrationStore(InMemoryKeyValueStore()),
+    ): RobotControlViewModel {
+        calibrationStore.load()?.let { calibration = it }
         val gestureConfig = GestureConfig()
         val controlSpaceConfig = calibration.applyTo(ControlSpaceConfig())
 
@@ -45,7 +50,11 @@ object RobotGraph {
             motionEngine = RobotMotionEngine(MotionConfig()),
             emergencyDetector = EmergencyGestureDetector(holdMs = 1_000L),
             calibrationRecorder = CalibrationRecorder(),
-            onCalibrationSaved = { calibration = it },
+            initialCalibration = calibration,
+            onCalibrationSaved = {
+                calibration = it
+                calibrationStore.save(it)
+            },
         )
     }
 }
