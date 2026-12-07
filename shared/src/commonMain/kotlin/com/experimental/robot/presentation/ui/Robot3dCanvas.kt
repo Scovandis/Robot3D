@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.experimental.robot.domain.model.RobotAction
 import com.experimental.robot.domain.model.RobotState
+import com.experimental.robot.domain.motion.RobotRoom
 import io.github.erkko68.filament.Box as FilamentBox
 import io.github.erkko68.filament.MaterialInstance
 import io.github.erkko68.filament.compose.FilamentSceneScope
@@ -113,7 +114,7 @@ fun Robot3dCanvas(
     // The camera orbits the robot's current spot on a sphere of radius cameraDistance; yaw/pitch/distance
     // come from the ViewModel (clamped there), so the view can never flip or drift away from the robot.
     SideEffect {
-        val focus = Position(state.positionX / 55f, CAMERA_FOCUS_HEIGHT, state.positionZ / 55f)
+        val focus = Position(RobotRoom.toWorld(state.positionX), CAMERA_FOCUS_HEIGHT, RobotRoom.toWorld(state.positionZ))
         val yaw = cameraYaw * PI.toFloat() / 180f
         val pitch = cameraPitch * PI.toFloat() / 180f
         val flat = cameraDistance * cos(pitch)
@@ -212,8 +213,8 @@ fun Robot3dCanvas(
 
             IndoorRoomEnvironment(accentMat = cyanAccentMat)
 
-            val worldX = state.positionX / 55f
-            val worldZ = state.positionZ / 55f
+            val worldX = RobotRoom.toWorld(state.positionX)
+            val worldZ = RobotRoom.toWorld(state.positionZ)
             val swing = sin(state.walkPhase)
             val legScale = state.scaleY.coerceIn(0.55f, 1.05f)
             val legLen = 0.53f * legScale
@@ -1031,13 +1032,13 @@ private fun FilamentSceneScope.IndoorRoomEnvironment(
     )
 
     val roomScale = 3f
-    val roomHalfW = 3.5f * roomScale
+    val roomHalfW = RobotRoom.HALF_WIDTH
     val roomW = roomHalfW * 2f
-    val backZ = -3.8f * roomScale
-    val frontZ = 5.2f * roomScale
+    val backZ = RobotRoom.BACK_Z
+    val frontZ = RobotRoom.FRONT_Z
     val roomDepth = frontZ - backZ
     val centerZ = (backZ + frontZ) * 0.5f
-    val wallH = 3.8f * roomScale
+    val wallH = RobotRoom.HEIGHT
     val gridStep = 1.2f
 
     // Ceiling light grid so walls and corners far from the robot stay lit in the enlarged room

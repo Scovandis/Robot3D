@@ -56,6 +56,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.experimental.robot.domain.motion.RobotRoom
 import com.experimental.robot.data.HandLandmarkStream
 import com.experimental.robot.domain.model.HandLandmarkIndex
 import com.experimental.robot.domain.model.HaltMode
@@ -458,8 +459,8 @@ fun TelemetryCard(
         val wrist = state.landmarks.getOrNull(HandLandmarkIndex.WRIST)
         val posX = wrist?.let { (it.x * 100).toInt() / 100f } ?: 0.50f
         val posY = wrist?.let { (it.y * 100).toInt() / 100f } ?: 0.50f
-        val robotX = (state.robot.positionX / 55f * 100).toInt() / 100f
-        val robotZ = (state.robot.positionZ / 55f * 100).toInt() / 100f
+        val robotX = (RobotRoom.toWorld(state.robot.positionX) * 100).toInt() / 100f
+        val robotZ = (RobotRoom.toWorld(state.robot.positionZ) * 100).toInt() / 100f
         val rotY = state.robot.rotationY.toInt()
         val scaleY = (state.robot.scaleY * 100).toInt() / 100f
 

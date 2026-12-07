@@ -1,5 +1,6 @@
 package com.experimental.robot
 
+import com.experimental.robot.domain.motion.RobotRoom
 import com.experimental.robot.domain.model.Direction
 import com.experimental.robot.domain.model.RobotAction
 import com.experimental.robot.domain.model.RobotCommand
@@ -30,7 +31,7 @@ class RobotMotionEngineTest {
     @Test
     fun posisi_z_dibatasi_rentang_konfigurasi() {
         val state = run(RobotAction.MOVE_FORWARD, ticks = 2000)
-        assertEquals(config.positionRange.endInclusive, state.positionZ)
+        assertEquals(config.positionRangeZ.endInclusive, state.positionZ)
     }
 
     @Test
@@ -170,7 +171,26 @@ class RobotMotionEngineTest {
         var state = RobotState(rotationY = -90f)
         repeat(2000) { state = engine.step(state, RobotCommand(direction = Direction.FORWARD, speed = 1f), 0.016f) }
 
-        assertEquals(config.positionRange.endInclusive, state.positionX)
+        assertEquals(config.positionRangeX.endInclusive, state.positionX)
+    }
+
+    @Test
+    fun robot_berhenti_tepat_saat_tumpuannya_menyentuh_dinding_ruangan() {
+        val engine = RobotMotionEngine()
+        val forward = RobotCommand(direction = Direction.FORWARD, speed = 1f)
+        val backward = RobotCommand(direction = Direction.BACKWARD, speed = 1f)
+
+        var front = RobotState()
+        repeat(5000) { front = engine.step(front, forward, 0.016f) }
+        var back = RobotState()
+        repeat(5000) { back = engine.step(back, backward, 0.016f) }
+        var side = RobotState(rotationY = -90f)
+        repeat(5000) { side = engine.step(side, forward, 0.016f) }
+
+        val wallGap = 0.001f
+        assertEquals(RobotRoom.FRONT_Z - RobotRoom.WALL_CLEARANCE, RobotRoom.toWorld(front.positionZ), wallGap)
+        assertEquals(RobotRoom.BACK_Z + RobotRoom.WALL_CLEARANCE, RobotRoom.toWorld(back.positionZ), wallGap)
+        assertEquals(RobotRoom.HALF_WIDTH - RobotRoom.WALL_CLEARANCE, RobotRoom.toWorld(side.positionX), wallGap)
     }
 
     @Test
