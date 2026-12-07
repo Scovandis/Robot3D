@@ -32,7 +32,8 @@ compose.desktop {
 
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb, TargetFormat.Exe)
-            packageName = "com.experimental"
+            // Matches Android APK naming (robot3d-{version}); Exe/Msi requires MAJOR.MINOR.BUILD.
+            packageName = "robot3d"
             packageVersion = "1.0.0"
 
             windows {
