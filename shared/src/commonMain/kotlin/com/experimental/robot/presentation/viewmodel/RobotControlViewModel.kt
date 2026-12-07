@@ -236,14 +236,13 @@ class RobotControlViewModel(
         }
 
         val proposed = interpreter.interpret(machine, controlPoint, deltaSeconds, now)
-        val hasActiveAction = machine.action != RobotAction.IDLE || manualAction != null
         val verdict = safety.evaluate(
             command = proposed,
             machine = machine,
-            signals = SafetySignals(
-                confidence = if (hasActiveAction) maxOf(perception.confidence, 0.50f) else perception.confidence,
-                detectionFps = if (hasActiveAction) 0 else _uiState.value.frameRates.detection,
-                requireRobotLink = false,
+            signals = safetySignals(
+                confidence = perception.confidence,
+                detectionFps = _uiState.value.frameRates.detection,
+                manual = manualAction != null,
             ),
             nowMs = now,
         )
@@ -423,3 +422,17 @@ class RobotControlViewModel(
         const val FRAME_INTERVAL_MS = 16L
     }
 }
+
+/**
+ * What the safety controller is told about hand tracking this tick.
+ *
+ * Gesture control passes the real detection confidence and frame rate, so the robot stops when tracking
+ * becomes unreliable. Brief motion-blur dips while the same pose stays visible are already held at the
+ * confidence floor upstream (see onHandFrame), so they do not stop it. A held manual button does not depend
+ * on the camera at all: its confidence is 1 and the frame-rate check is skipped (0 = not applicable).
+ */
+internal fun safetySignals(confidence: Float, detectionFps: Int, manual: Boolean) = SafetySignals(
+    confidence = confidence,
+    detectionFps = if (manual) 0 else detectionFps,
+    requireRobotLink = false,
+)
