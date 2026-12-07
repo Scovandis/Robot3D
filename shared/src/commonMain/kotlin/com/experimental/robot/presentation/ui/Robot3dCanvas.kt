@@ -1077,6 +1077,18 @@ private fun FilamentSceneScope.IndoorRoomEnvironment(
     val wallH = 3.8f * roomScale
     val gridStep = 1.2f
 
+    // Ceiling light grid so walls and corners far from the robot stay lit in the enlarged room
+    for (lx in listOf(-roomHalfW * 0.6f, roomHalfW * 0.6f)) {
+        for (lz in listOf(backZ + roomDepth * 0.2f, centerZ, frontZ - roomDepth * 0.2f)) {
+            PointLight(
+                position = Position(lx, wallH - 1.5f, lz),
+                color = Color(0xFFEAF4FF).toLinearColor(),
+                intensity = LightIntensity.LuminousPower(60_000_000f),
+                falloff = 18f,
+            )
+        }
+    }
+
     val rotCeiling = Rotation.axisAngle(Direction(1f, 0f, 0f), degrees = 180f)
     val rotBackWall = Rotation.axisAngle(Direction(1f, 0f, 0f), degrees = 90f)
     val rotFrontWall = Rotation.axisAngle(Direction(1f, 0f, 0f), degrees = -90f)
