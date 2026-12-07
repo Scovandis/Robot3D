@@ -5,6 +5,15 @@ plugins {
     alias(libs.plugins.composeCompiler)
 }
 
+/** App version shown to users; also part of the APK file name. */
+val appVersionName = "1.0"
+
+// APKs are named robot3d-{version}-{build variant}.apk, e.g. robot3d-1.0-debug.apk:
+// AGP appends the variant to archivesName for every APK and bundle it writes.
+base {
+    archivesName = "robot3d-$appVersionName"
+}
+
 kotlin {
     compilerOptions {
         jvmTarget = JvmTarget.JVM_11
@@ -28,7 +37,7 @@ android {
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = 1
-        versionName = "1.0"
+        versionName = appVersionName
     }
     androidResources {
         noCompress += "task"
