@@ -1067,13 +1067,15 @@ private fun FilamentSceneScope.IndoorRoomEnvironment(
         roughness = 0.45f,
     )
 
-    val roomHalfW = 3.5f
+    val roomScale = 3f
+    val roomHalfW = 3.5f * roomScale
     val roomW = roomHalfW * 2f
-    val backZ = -3.8f
-    val frontZ = 5.2f
+    val backZ = -3.8f * roomScale
+    val frontZ = 5.2f * roomScale
     val roomDepth = frontZ - backZ
     val centerZ = (backZ + frontZ) * 0.5f
-    val wallH = 3.8f
+    val wallH = 3.8f * roomScale
+    val gridStep = 1.2f
 
     val rotCeiling = Rotation.axisAngle(Direction(1f, 0f, 0f), degrees = 180f)
     val rotBackWall = Rotation.axisAngle(Direction(1f, 0f, 0f), degrees = 90f)
@@ -1091,7 +1093,8 @@ private fun FilamentSceneScope.IndoorRoomEnvironment(
         castShadows = false,
         receiveShadows = true,
     )
-    for (gx in listOf(-2.4f, -1.2f, 0f, 1.2f, 2.4f)) {
+    val gridHalfCount = ((roomHalfW - 1f) / gridStep).toInt()
+    for (gx in (-gridHalfCount..gridHalfCount).map { it * gridStep }) {
         Plane(
             material = floorGridMat,
             width = 0.025f,
@@ -1102,7 +1105,9 @@ private fun FilamentSceneScope.IndoorRoomEnvironment(
             receiveShadows = true,
         )
     }
-    for (gz in listOf(-3.0f, -1.8f, -0.6f, 0.6f, 1.8f, 3.0f, 4.2f)) {
+    val gridZStart = ((backZ + 0.8f - gridStep * 0.5f) / gridStep).toInt()
+    val gridZEnd = ((frontZ - 1f - gridStep * 0.5f) / gridStep).toInt()
+    for (gz in (gridZStart..gridZEnd).map { it * gridStep + gridStep * 0.5f }) {
         Plane(
             material = floorGridMat,
             width = roomW,
@@ -1167,22 +1172,22 @@ private fun FilamentSceneScope.IndoorRoomEnvironment(
     )
 
     // Overhead studio LED ceiling panels (inward-facing so culled when viewed from above)
-    for (lx in listOf(-1.45f, 1.45f)) {
+    for (lx in listOf(-1.45f * roomScale, 1.45f * roomScale)) {
         Plane(
             material = trimDarkMat,
-            width = 1.35f,
-            depth = 0.65f,
+            width = 1.35f * roomScale,
+            depth = 0.65f * roomScale,
             doubleSided = false,
-            position = Position(lx, wallH - 0.01f, -0.6f),
+            position = Position(lx, wallH - 0.01f, -0.6f * roomScale),
             rotation = rotCeiling,
             castShadows = false,
         )
         Plane(
             material = ceilingLightMat,
-            width = 1.20f,
-            depth = 0.50f,
+            width = 1.20f * roomScale,
+            depth = 0.50f * roomScale,
             doubleSided = false,
-            position = Position(lx, wallH - 0.015f, -0.6f),
+            position = Position(lx, wallH - 0.015f, -0.6f * roomScale),
             rotation = rotCeiling,
             castShadows = false,
         )
@@ -1199,7 +1204,7 @@ private fun FilamentSceneScope.IndoorRoomEnvironment(
     Plane(material = windowGlowMat, width = 2.6f, depth = 1.26f, doubleSided = false, position = Position(0f, 1.95f, backZ + 0.022f), rotation = rotBackWall, castShadows = false)
     Plane(material = trimDarkMat, width = 0.06f, depth = 1.28f, doubleSided = false, position = Position(0f, 1.95f, backZ + 0.03f), rotation = rotBackWall, castShadows = false)
     Plane(material = trimDarkMat, width = 2.62f, depth = 0.06f, doubleSided = false, position = Position(0f, 1.95f, backZ + 0.03f), rotation = rotBackWall, castShadows = false)
-    for (px in listOf(-1.85f, 1.85f)) {
+    for (px in listOf(-1.85f * roomScale, 1.85f * roomScale)) {
         Plane(material = wallPanelMat, width = 0.24f, depth = wallH, doubleSided = false, position = Position(px, wallH * 0.5f, backZ + 0.018f), rotation = rotBackWall, castShadows = false)
         Plane(material = accentMat, width = 0.03f, depth = 2.6f, doubleSided = false, position = Position(px, 1.75f, backZ + 0.025f), rotation = rotBackWall, castShadows = false)
     }
@@ -1212,9 +1217,9 @@ private fun FilamentSceneScope.IndoorRoomEnvironment(
         val innerX = if (sideX < 0f) sideX + 0.01f else sideX - 0.01f
         val trimX = if (sideX < 0f) sideX + 0.018f else sideX - 0.018f
         Plane(material = wallPanelMat, width = 1.05f, depth = roomDepth, doubleSided = false, position = Position(sideX, 0.62f, centerZ), rotation = rot, castShadows = false)
-        Plane(material = trimDarkMat, width = 1.15f, depth = 1.8f, doubleSided = false, position = Position(innerX, 1.95f, -0.8f), rotation = rot, castShadows = false)
-        Plane(material = windowGlowMat, width = 1.0f, depth = 1.62f, doubleSided = false, position = Position(trimX, 1.95f, -0.8f), rotation = rot, castShadows = false)
-        for (cz in listOf(-2.4f, 0.9f, 3.0f)) {
+        Plane(material = trimDarkMat, width = 1.15f, depth = 1.8f, doubleSided = false, position = Position(innerX, 1.95f, -0.8f * roomScale), rotation = rot, castShadows = false)
+        Plane(material = windowGlowMat, width = 1.0f, depth = 1.62f, doubleSided = false, position = Position(trimX, 1.95f, -0.8f * roomScale), rotation = rot, castShadows = false)
+        for (cz in listOf(-2.4f * roomScale, 0.9f * roomScale, 3.0f * roomScale)) {
             Plane(material = wallPanelMat, width = wallH, depth = 0.24f, doubleSided = false, position = Position(sideX, wallH * 0.5f, cz), rotation = rot, castShadows = false)
             Plane(material = accentMat, width = 2.6f, depth = 0.03f, doubleSided = false, position = Position(innerX, 1.75f, cz), rotation = rot, castShadows = false)
         }
@@ -1226,14 +1231,14 @@ private fun FilamentSceneScope.IndoorRoomEnvironment(
     Plane(material = windowGlowMat, width = 0.45f, depth = 0.85f, doubleSided = false, position = Position(-0.46f, 1.45f, frontZ - 0.028f), rotation = rotFrontWall, castShadows = false)
     Plane(material = windowGlowMat, width = 0.45f, depth = 0.85f, doubleSided = false, position = Position(0.46f, 1.45f, frontZ - 0.028f), rotation = rotFrontWall, castShadows = false)
     Plane(material = trimDarkMat, width = 0.04f, depth = 2.34f, doubleSided = false, position = Position(0f, 1.17f, frontZ - 0.028f), rotation = rotFrontWall, castShadows = false)
-    for (fx in listOf(-1.65f, 1.65f)) {
+    for (fx in listOf(-1.65f * roomScale, 1.65f * roomScale)) {
         Plane(material = wallPanelMat, width = 0.24f, depth = wallH, doubleSided = false, position = Position(fx, wallH * 0.5f, frontZ - 0.018f), rotation = rotFrontWall, castShadows = false)
         Plane(material = accentMat, width = 0.03f, depth = 2.6f, doubleSided = false, position = Position(fx, 1.75f, frontZ - 0.025f), rotation = rotFrontWall, castShadows = false)
     }
 
     // Back-left workbench with tabletop & monitor (positioned inside the default camera view)
-    val deskX = -2.45f
-    val deskZ = -3.05f
+    val deskX = -roomHalfW + 1.05f
+    val deskZ = backZ + 0.75f
     Cube(
         material = woodMat,
         position = Position(deskX, 0.78f, deskZ),
@@ -1254,8 +1259,8 @@ private fun FilamentSceneScope.IndoorRoomEnvironment(
     Cube(material = accentMat, position = Position(deskX, 1.10f, deskZ - 0.09f), scale = Scale(0.50f, 0.27f, 0.01f), castShadows = false)
 
     // Back-right storage rack & lab crates (positioned inside the default camera view)
-    val rackX = 2.55f
-    val rackZ = -3.05f
+    val rackX = roomHalfW - 0.95f
+    val rackZ = backZ + 0.75f
     for (sx in listOf(rackX - 0.52f, rackX + 0.52f)) {
         for (sz in listOf(rackZ - 0.26f, rackZ + 0.26f)) {
             Cube(
