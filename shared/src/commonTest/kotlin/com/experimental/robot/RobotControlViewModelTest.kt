@@ -125,6 +125,22 @@ class RobotControlViewModelTest {
     }
 
     @Test
+    fun reset_tampilan_mengembalikan_kamera_tanpa_menyentuh_robot() {
+        val vm = createViewModel()
+        vm.orbitBy(dragXPx = 300f, dragYPx = 400f)
+        vm.zoomBy(0.2f)
+        val robotBefore = vm.uiState.value.robot
+
+        vm.resetCameraView()
+
+        val state = vm.uiState.value
+        assertEquals(RobotStageCamera.DEFAULT_DISTANCE, state.cameraDistance)
+        assertEquals(RobotStageCamera.DEFAULT_YAW, state.cameraYaw)
+        assertEquals(RobotStageCamera.DEFAULT_PITCH, state.cameraPitch)
+        assertEquals(robotBefore, state.robot)
+    }
+
+    @Test
     fun frame_kamera_lima_jari_nyata_terdeteksi_sebagai_jongkok_setelah_stabilisasi() {
         val vm = createViewModel()
         val landmarks = MutableList(21) { HandPoint(0.50f, 0.80f) }.apply {

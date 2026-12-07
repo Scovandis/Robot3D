@@ -321,6 +321,17 @@ class RobotControlViewModel(
         }
     }
 
+    /** Back to the default framing (front, slightly above, default distance); the robot itself is untouched. */
+    fun resetCameraView() {
+        _uiState.update {
+            it.copy(
+                cameraDistance = RobotStageCamera.DEFAULT_DISTANCE,
+                cameraYaw = RobotStageCamera.DEFAULT_YAW,
+                cameraPitch = RobotStageCamera.DEFAULT_PITCH,
+            )
+        }
+    }
+
     fun resetRobot() {
         emergencyRequested = false
         stabilizer.reset()

@@ -28,11 +28,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.material3.Text
+import androidx.compose.ui.unit.sp
+import org.jetbrains.compose.resources.stringResource
+import theexcerimantal.shared.generated.resources.Res
+import theexcerimantal.shared.generated.resources.robot_stage_view_hint
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.experimental.robot.di.RobotGraph
@@ -95,6 +101,7 @@ fun RobotControlScreen(
                         state = state,
                         onPinchZoom = viewModel::zoomBy,
                         onOrbit = viewModel::orbitBy,
+                        onResetView = viewModel::resetCameraView,
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
@@ -141,6 +148,7 @@ fun RobotControlScreen(
                         state = state,
                         onPinchZoom = viewModel::zoomBy,
                         onOrbit = viewModel::orbitBy,
+                        onResetView = viewModel::resetCameraView,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(stageHeight)
@@ -212,14 +220,18 @@ private fun RobotStage(
     state: RobotUiState,
     onPinchZoom: (Float) -> Unit,
     onOrbit: (Float, Float) -> Unit,
+    onResetView: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val effectiveMode = if (LocalInspectionMode.current) RobotRenderMode.THREE_D else state.renderMode
     val currentOnPinchZoom by rememberUpdatedState(onPinchZoom)
     val currentOnOrbit by rememberUpdatedState(onOrbit)
+    val currentOnResetView by rememberUpdatedState(onResetView)
 
     Box(
-        modifier = modifier.pointerInput(Unit) {
+        modifier = modifier
+            .pointerInput(Unit) { detectTapGestures(onDoubleTap = { currentOnResetView() }) }
+            .pointerInput(Unit) {
             // Initial pass so the stage owns its drags and pinches before the page scroll sees them.
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
@@ -267,5 +279,17 @@ private fun RobotStage(
                 modifier = Modifier.fillMaxSize(),
             )
         }
+
+        Text(
+            text = stringResource(Res.string.robot_stage_view_hint),
+            color = RobotColors.textSecondary,
+            fontSize = 11.sp,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 8.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(Color.Black.copy(alpha = 0.45f))
+                .padding(horizontal = 10.dp, vertical = 4.dp),
+        )
     }
 }
