@@ -104,6 +104,27 @@ class RobotControlViewModelTest {
     }
 
     @Test
+    fun orbit_kamera_tidak_bisa_menembus_lantai_atau_terbalik() {
+        val vm = createViewModel()
+
+        vm.orbitBy(dragXPx = 100f, dragYPx = 0f)
+        assertTrue(vm.uiState.value.cameraYaw != RobotStageCamera.DEFAULT_YAW, "geser horizontal memutar kamera")
+
+        vm.orbitBy(dragXPx = 0f, dragYPx = 100_000f)
+        assertEquals(RobotStageCamera.MAX_PITCH, vm.uiState.value.cameraPitch)
+
+        vm.orbitBy(dragXPx = 0f, dragYPx = -100_000f)
+        assertEquals(RobotStageCamera.MIN_PITCH, vm.uiState.value.cameraPitch)
+
+        vm.orbitBy(dragXPx = Float.NaN, dragYPx = 10f)
+        assertEquals(RobotStageCamera.MIN_PITCH, vm.uiState.value.cameraPitch)
+
+        vm.resetRobot()
+        assertEquals(RobotStageCamera.DEFAULT_YAW, vm.uiState.value.cameraYaw)
+        assertEquals(RobotStageCamera.DEFAULT_PITCH, vm.uiState.value.cameraPitch)
+    }
+
+    @Test
     fun frame_kamera_lima_jari_nyata_terdeteksi_sebagai_jongkok_setelah_stabilisasi() {
         val vm = createViewModel()
         val landmarks = MutableList(21) { HandPoint(0.50f, 0.80f) }.apply {

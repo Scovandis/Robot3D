@@ -20,6 +20,14 @@ object RobotStageCamera {
     const val MIN_DISTANCE = 0.9f
     // Far enough to frame the whole room (21 x 27 units) from outside its front wall.
     const val MAX_DISTANCE = 36f
+
+    // Orbit angles in degrees around the robot. Pitch stays above the floor and short of straight down
+    // so the camera can never flip over or end up under the floor.
+    const val DEFAULT_YAW = 0f
+    const val DEFAULT_PITCH = 7f
+    const val MIN_PITCH = 2f
+    const val MAX_PITCH = 80f
+    const val DEGREES_PER_PX = 0.3f
 }
 
 data class FrameRates(
@@ -64,6 +72,8 @@ data class RobotUiState(
     val calibration: CalibrationUiState? = null,
     val renderMode: RobotRenderMode = RobotRenderMode.THREE_D,
     val cameraDistance: Float = RobotStageCamera.DEFAULT_DISTANCE,
+    val cameraYaw: Float = RobotStageCamera.DEFAULT_YAW,
+    val cameraPitch: Float = RobotStageCamera.DEFAULT_PITCH,
 ) {
     val locked: Boolean get() = confidenceTier == ConfidenceTier.LOCKED && !halt.blocksMovement
 

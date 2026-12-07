@@ -309,6 +309,18 @@ class RobotControlViewModel(
         }
     }
 
+    /** One-finger drag on the stage, in px: horizontal turns around the robot, vertical tilts the view. */
+    fun orbitBy(dragXPx: Float, dragYPx: Float) {
+        if (!dragXPx.isFinite() || !dragYPx.isFinite()) return
+        _uiState.update {
+            it.copy(
+                cameraYaw = (it.cameraYaw - dragXPx * RobotStageCamera.DEGREES_PER_PX) % 360f,
+                cameraPitch = (it.cameraPitch + dragYPx * RobotStageCamera.DEGREES_PER_PX)
+                    .coerceIn(RobotStageCamera.MIN_PITCH, RobotStageCamera.MAX_PITCH),
+            )
+        }
+    }
+
     fun resetRobot() {
         emergencyRequested = false
         stabilizer.reset()
@@ -328,6 +340,8 @@ class RobotControlViewModel(
                 emergencyProgress = 0f,
                 manualOverride = false,
                 cameraDistance = RobotStageCamera.DEFAULT_DISTANCE,
+                cameraYaw = RobotStageCamera.DEFAULT_YAW,
+                cameraPitch = RobotStageCamera.DEFAULT_PITCH,
             )
         }
     }

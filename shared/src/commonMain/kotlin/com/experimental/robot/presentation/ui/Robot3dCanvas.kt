@@ -2,7 +2,6 @@ package com.experimental.robot.presentation.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box as UiBox
 import androidx.compose.foundation.layout.Row
@@ -11,16 +10,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -33,8 +28,6 @@ import io.github.erkko68.filament.Box as FilamentBox
 import io.github.erkko68.filament.MaterialInstance
 import io.github.erkko68.filament.compose.FilamentSceneScope
 import io.github.erkko68.filament.compose.FilamentSceneView
-import io.github.erkko68.filament.compose.orbitGestures
-import io.github.erkko68.filament.compose.rememberOrbitCameraController
 import io.github.erkko68.filament.compose.scene.AntiAliasing
 import io.github.erkko68.filament.compose.scene.Bloom
 import io.github.erkko68.filament.compose.scene.Direction
@@ -83,11 +76,15 @@ import kotlin.math.sqrt
  * use [Capsule] (a cylinder capped with a same-radius sphere at each end - the standard trick for
  * a seamless pill shape with only a cylinder and a sphere).
  */
+private const val CAMERA_FOCUS_HEIGHT = 0.96f
+
 @Composable
 fun Robot3dCanvas(
     state: RobotState,
     accent: Color = Color(0xFFFF9500),
     cameraDistance: Float = 4.6f,
+    cameraYaw: Float = 0f,
+    cameraPitch: Float = 7f,
     modifier: Modifier = Modifier,
 ) {
     if (LocalInspectionMode.current) {
@@ -113,38 +110,28 @@ fun Robot3dCanvas(
         initialProjection = Projection.Perspective(fovDegrees = 48.0),
     )
 
-    var appliedDistance by remember { mutableStateOf(cameraDistance) }
-    if (abs(appliedDistance - cameraDistance) > 0.001f) {
-        val eye = cameraState.eye
-        val target = cameraState.target
-        val dx = eye.x - target.x
-        val dy = eye.y - target.y
-        val dz = eye.z - target.z
-        val dist = sqrt(dx * dx + dy * dy + dz * dz)
-        if (dist > 1e-4f) {
-            // Re-aim at the robot's current spot so zooming in closes on the robot even after it walked away.
-            val focus = Position(state.positionX / 55f, target.y, state.positionZ / 55f)
-            val scale = cameraDistance / dist
-            cameraState.target = focus
-            cameraState.eye = Position(
-                focus.x + dx * scale,
-                focus.y + dy * scale,
-                focus.z + dz * scale,
-            )
-        }
-        appliedDistance = cameraDistance
+    // The camera orbits the robot's current spot on a sphere of radius cameraDistance; yaw/pitch/distance
+    // come from the ViewModel (clamped there), so the view can never flip or drift away from the robot.
+    SideEffect {
+        val focus = Position(state.positionX / 55f, CAMERA_FOCUS_HEIGHT, state.positionZ / 55f)
+        val yaw = cameraYaw * PI.toFloat() / 180f
+        val pitch = cameraPitch * PI.toFloat() / 180f
+        val flat = cameraDistance * cos(pitch)
+        cameraState.target = focus
+        cameraState.eye = Position(
+            focus.x + flat * sin(yaw),
+            focus.y + cameraDistance * sin(pitch),
+            focus.z + flat * cos(yaw),
+        )
     }
 
-    val orbit = key(cameraDistance) { rememberOrbitCameraController(cameraState) }
     val skybox = rememberSkyboxState(
         initialSource = SkyboxSource.Color(Color(0xFF152236).toLinearColor())
     )
 
     UiBox(modifier = modifier) {
         FilamentSceneView(
-            modifier = Modifier
-                .fillMaxSize()
-                .orbitGestures(orbit),
+            modifier = Modifier.fillMaxSize(),
             cameraState = cameraState,
             skyboxState = skybox,
             shadows = Shadows.Pcf,

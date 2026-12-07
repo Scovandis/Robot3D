@@ -23,6 +23,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -93,6 +94,7 @@ fun RobotControlScreen(
                     RobotStage(
                         state = state,
                         onPinchZoom = viewModel::zoomBy,
+                        onOrbit = viewModel::orbitBy,
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
@@ -138,6 +140,7 @@ fun RobotControlScreen(
                     RobotStage(
                         state = state,
                         onPinchZoom = viewModel::zoomBy,
+                        onOrbit = viewModel::orbitBy,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(stageHeight)
@@ -208,22 +211,41 @@ fun RobotControlScreen(
 private fun RobotStage(
     state: RobotUiState,
     onPinchZoom: (Float) -> Unit,
+    onOrbit: (Float, Float) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val effectiveMode = if (LocalInspectionMode.current) RobotRenderMode.THREE_D else state.renderMode
     val currentOnPinchZoom by rememberUpdatedState(onPinchZoom)
+    val currentOnOrbit by rememberUpdatedState(onOrbit)
 
     Box(
         modifier = modifier.pointerInput(Unit) {
-            // Initial pass: the stage sees two-finger pinches before the 3D orbit controller and takes them.
+            // Initial pass so the stage owns its drags and pinches before the page scroll sees them.
             awaitEachGesture {
-                awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                var pinched = false
+                var dragging = false
+                var travelled = 0f
                 do {
                     val event = awaitPointerEvent(PointerEventPass.Initial)
-                    if (event.changes.count { it.pressed } >= 2) {
+                    val pressed = event.changes.filter { it.pressed }
+                    if (pressed.size >= 2) {
+                        pinched = true
                         val scale = event.calculateZoom()
                         if (scale != 1f) currentOnPinchZoom(scale)
                         event.changes.forEach { it.consume() }
+                    } else if (pressed.size == 1 && !pinched) {
+                        // A finger left over after a pinch must not turn into a sudden orbit jump.
+                        val change = pressed.first()
+                        val delta = change.position - change.previousPosition
+                        if (!dragging) {
+                            travelled += delta.getDistance()
+                            dragging = travelled > viewConfiguration.touchSlop || change.id != down.id
+                        }
+                        if (dragging && delta != Offset.Zero) {
+                            currentOnOrbit(delta.x, delta.y)
+                            change.consume()
+                        }
                     }
                 } while (event.changes.any { it.pressed })
             }
@@ -234,6 +256,8 @@ private fun RobotStage(
                 state = state.robot,
                 accent = RobotColors.forAction(state.stableAction),
                 cameraDistance = state.cameraDistance,
+                cameraYaw = state.cameraYaw,
+                cameraPitch = state.cameraPitch,
                 modifier = Modifier.fillMaxSize(),
             )
 
