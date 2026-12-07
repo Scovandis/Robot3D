@@ -91,6 +91,13 @@
     <!-- Settings screen -->
     <string name="settings_title">Settings</string>
     <string name="settings_not_implemented">Settings not implemented yet.\nThis page is already wired to the real navigation.</string>
+    <string name="settings_camera_title">Camera</string>
+    <string name="settings_camera_subtitle">Choose the camera used to detect your hand.</string>
+    <string name="settings_camera_searching">Looking for cameras…</string>
+    <string name="settings_camera_none">No camera found. Plug in a USB camera, then tap Rescan.</string>
+    <string name="settings_camera_rescan">Rescan</string>
+    <string name="settings_camera_item">Camera %1$d</string>
+    <string name="settings_camera_in_use">In use</string>
 
     <!-- Robot control screen -->
     <string name="halt_active_format">%1$s ACTIVE</string>

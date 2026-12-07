@@ -91,6 +91,13 @@
     <!-- Settings screen -->
     <string name="settings_title">Pengaturan</string>
     <string name="settings_not_implemented">Pengaturan belum diimplementasikan.\nHalaman ini sudah tersambung ke navigasi asli.</string>
+    <string name="settings_camera_title">Kamera</string>
+    <string name="settings_camera_subtitle">Pilih kamera yang dipakai untuk mendeteksi tangan.</string>
+    <string name="settings_camera_searching">Mencari kamera…</string>
+    <string name="settings_camera_none">Tidak ada kamera ditemukan. Colokkan kamera USB lalu ketuk Cari ulang.</string>
+    <string name="settings_camera_rescan">Cari ulang</string>
+    <string name="settings_camera_item">Kamera %1$d</string>
+    <string name="settings_camera_in_use">Dipakai</string>
 
     <!-- Robot control screen -->
     <string name="halt_active_format">%1$s AKTIF</string>
