@@ -23,8 +23,8 @@ import com.experimental.robot.data.FrameRateMeter
 import com.experimental.robot.data.HandLandmarkStream
 import com.experimental.robot.data.TrackerStatus
 import com.experimental.robot.data.camera.UsbCamera
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
+import java.util.concurrent.Executors
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.getString
@@ -36,6 +36,11 @@ import theexcerimantal.shared.generated.resources.desktop_gesture_pending
 
 private const val NO_FRAME_RETRY_MS = 200L
 
+/** The only thread that ever touches a [UsbCamera]. */
+private val CameraThread = Executors.newSingleThreadExecutor { task ->
+    Thread(task, "usb-camera").apply { isDaemon = true }
+}.asCoroutineDispatcher()
+
 @Composable
 actual fun CameraFeed(
     stream: HandLandmarkStream,
@@ -45,35 +50,37 @@ actual fun CameraFeed(
     var cameraMissing by remember { mutableStateOf(false) }
 
     LaunchedEffect(stream) {
-        val camera = withContext(Dispatchers.IO) { UsbCamera.open(index = 0) }
-        if (camera == null) {
-            cameraMissing = true
-            stream.publishStatus(TrackerStatus.Unsupported(getString(Res.string.desktop_camera_not_found)))
-            return@LaunchedEffect
-        }
-        // The camera works, but desktop hand detection is not built yet: say so instead of "waiting for hand".
-        stream.publishStatus(TrackerStatus.Unsupported(getString(Res.string.desktop_gesture_pending)))
-
-        val rate = FrameRateMeter()
-        val start = System.nanoTime()
-        try {
-            withContext(Dispatchers.IO) {
+        // Open, read and close all on the one camera thread: DirectShow objects must stay on the thread that
+        // made them, and a panel recreated by a window resize then waits until the old capture is released.
+        withContext(CameraThread) {
+            val camera = UsbCamera.open(index = 0)
+            if (camera == null) {
+                cameraMissing = true
+                stream.publishStatus(TrackerStatus.Unsupported(getString(Res.string.desktop_camera_not_found)))
+                return@withContext
+            }
+            try {
+                // The camera works, but desktop hand detection is not built yet: say so instead of "waiting for hand".
+                stream.publishStatus(TrackerStatus.Unsupported(getString(Res.string.desktop_gesture_pending)))
+                val rate = FrameRateMeter()
+                val start = System.nanoTime()
                 while (true) {
                     ensureActive()
                     val image = camera.read()
                     if (image == null) {
                         // Unplugged or busy: read() fails instantly, so back off instead of spinning a core.
-                        delay(NO_FRAME_RETRY_MS)
+                        // Sleep rather than delay(): suspending would let another panel open the camera meanwhile.
+                        Thread.sleep(NO_FRAME_RETRY_MS)
                         continue
                     }
                     frame = image
                     stream.publishFrameAspect(image.width.toFloat() / image.height)
                     stream.publishCameraFps(rate.tick((System.nanoTime() - start) / 1_000_000))
                 }
+            } finally {
+                camera.close()
+                stream.publishCameraFps(0)
             }
-        } finally {
-            camera.close()
-            stream.publishCameraFps(0)
         }
     }
 
