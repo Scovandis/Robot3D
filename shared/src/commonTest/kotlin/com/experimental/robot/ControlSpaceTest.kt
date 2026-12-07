@@ -100,6 +100,16 @@ class ControlSpaceTest {
     }
 
     @Test
+    fun jangkauan_pendek_hasil_kalibrasi_tetap_mencapai_kecepatan_penuh() {
+        val space = space()
+        assertTrue(space.resolve(0.5f, 0.5f - 0.25f).magnitude < 1f, "bawaan: 0.25 belum kecepatan penuh")
+
+        space.reconfigure(CalibrationProfile(reach = 0.25f)::applyTo)
+
+        assertEquals(1f, space.resolve(0.5f, 0.5f - 0.25f).magnitude)
+    }
+
+    @Test
     fun reset_mengembalikan_zona_ke_center() {
         val space = space()
         space.resolve(0.20f, 0.5f)
