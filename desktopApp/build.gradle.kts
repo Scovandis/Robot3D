@@ -6,6 +6,11 @@ plugins {
     alias(libs.plugins.composeCompiler)
 }
 
+kotlin {
+    // Must match :shared's toolchain: Filament's desktop backend needs JDK 22+ at compile and run time.
+    jvmToolchain(25)
+}
+
 dependencies {
     implementation(project(":shared"))
 
@@ -18,6 +23,12 @@ dependencies {
 compose.desktop {
     application {
         mainClass = "com.experimental.MainKt"
+        // Run (and package) with the JDK 25 toolchain instead of the JDK Gradle itself runs on.
+        javaHome = javaToolchains.launcherFor {
+            languageVersion = JavaLanguageVersion.of(25)
+        }.get().metadata.installationPath.asFile.absolutePath
+        // Filament calls native code through FFM; allow it without a restricted-method warning.
+        jvmArgs += "--enable-native-access=ALL-UNNAMED"
 
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
